@@ -99,6 +99,7 @@ export function outdentSelection(
 ): TextEdit | null {
   const block = touchedBlock(value, selectionStart, selectionEnd)
   const deltas = block.lines.map((line) => {
+    if (line.startsWith('\t')) return 1
     return Math.min(INDENT_UNIT.length, /^ */.exec(line)![0].length)
   })
   if (deltas.every((delta) => delta === 0)) {

@@ -2,6 +2,12 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.5.3 — 2026-11-28
+
+- Éditeur : l'aperçu synchronisé et la barre orange ne sautent plus avec une section repliable fermée ou des notes de bas de page ; avec le curseur dans une section fermée, la barre se place sur son titre.
+- Éditeur : la barre orange se place juste après une formule en ligne, reste dans la largeur d'une longue ligne de code (sans barre de défilement horizontale dans l'aperçu), se met au début de la ligne suivante après un espace en fin de ligne, et suit l'extrémité qui bouge pendant une sélection.
+- Éditeur : un clic dans la zone de texte après Échap rétablit l'indentation par Tab, et Maj+Tab retire une tabulation en début de ligne.
+
 ## 1.5.2 — 2026-11-27
 
 - Éditeur : en mode scindé (texte à gauche, aperçu à droite), l'aperçu suit le défilement de la zone de texte bloc par bloc, au lieu d'un simple pourcentage qui dérivait avec les images, tableaux et diagrammes.
