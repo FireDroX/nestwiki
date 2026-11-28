@@ -50,6 +50,14 @@ describe('outdentSelection', () => {
     expect(outdent(input, input.length)?.value).toBe(expected)
   })
 
+  it('removes a leading tab as a whole indentation', () => {
+    expect(outdent('\tfoo', 4)).toEqual({ value: 'foo', start: 3, end: 3 })
+  })
+
+  it('handles a mix of tabs and spaces across lines', () => {
+    expect(outdent('\ta\n  b\n    c', 0, 12)?.value).toBe('a\nb\n  c')
+  })
+
   it('returns null when there is nothing to remove', () => {
     expect(outdent('x', 1)).toBeNull()
   })

@@ -98,24 +98,24 @@ describe('visibleSourceText', () => {
 
 describe('alignVisibleText', () => {
   it('places the caret after a heading prefix', () => {
-    expect(locate('## Titre ici', 'ici', ['Titre ici'])).toEqual({ segment: 0, offset: 6 })
+    expect(locate('## Titre ici', 'ici', ['Titre ici'])).toEqual({ segment: 0, offset: 6, side: 'before' })
   })
 
   it('places the caret inside and after bold text', () => {
     const segments = ['Du ', 'gras', ' et ', 'ital']
     const source = 'Du **gras** et _ital_'
-    expect(locate(source, 'ras', segments)).toEqual({ segment: 1, offset: 1 })
-    expect(locate(source, ' et', segments)).toEqual({ segment: 1, offset: 4 })
-    expect(locate(source, 'ital', segments)).toEqual({ segment: 2, offset: 4 })
+    expect(locate(source, 'ras', segments)).toEqual({ segment: 1, offset: 1, side: 'after' })
+    expect(locate(source, ' et', segments)).toEqual({ segment: 1, offset: 4, side: 'after' })
+    expect(locate(source, 'ital', segments)).toEqual({ segment: 3, offset: 0, side: 'before' })
   })
 
   it('places the caret in inline code and link text', () => {
-    expect(locate('un `code` ici', 'de`', ['un ', 'code', ' ici'])).toEqual({ segment: 1, offset: 2 })
-    expect(locate('voir [la doc](/x) fin', 'doc', ['voir ', 'la doc', ' fin'])).toEqual({ segment: 1, offset: 3 })
+    expect(locate('un `code` ici', 'de`', ['un ', 'code', ' ici'])).toEqual({ segment: 1, offset: 2, side: 'after' })
+    expect(locate('voir [la doc](/x) fin', 'doc', ['voir ', 'la doc', ' fin'])).toEqual({ segment: 1, offset: 3, side: 'before' })
   })
 
   it('places the caret in a list item', () => {
-    expect(locate('- [ ] tâche finie', 'finie', ['tâche finie'])).toEqual({ segment: 0, offset: 6 })
+    expect(locate('- [ ] tâche finie', 'finie', ['tâche finie'])).toEqual({ segment: 0, offset: 6, side: 'before' })
   })
 
   it('handles a wrapped paragraph in one text node', () => {
@@ -126,17 +126,27 @@ describe('alignVisibleText', () => {
     expect(alignVisibleText(['première ligne seconde ligne'], visibleSourceText(slice))).toEqual({
       segment: 0,
       offset: 25,
+      side: 'after',
     })
   })
 
-  it('advances past one whitespace when the caret follows a space', () => {
+  it('measures before the next character when the caret follows a space', () => {
     const source = 'Du **gras** et'
     const slice = blockSourceSlice(source, 1, 1, 'Du **gras** '.length)
-    expect(alignVisibleText(['Du ', 'gras', ' et'], visibleSourceText(slice))).toEqual({ segment: 2, offset: 1 })
+    expect(alignVisibleText(['Du ', 'gras', ' et'], visibleSourceText(slice))).toEqual({ segment: 2, offset: 1, side: 'before' })
+  })
+
+  it('measures before the next word when a space ends the visible text', () => {
+    expect(alignVisibleText(['mot suivant'], 'mot ')).toEqual({ segment: 0, offset: 4, side: 'before' })
+    expect(alignVisibleText(['mot ', 'suivant'], 'mot ')).toEqual({ segment: 1, offset: 0, side: 'before' })
+  })
+
+  it('keeps measuring after the last character when a trailing space ends the block', () => {
+    expect(alignVisibleText(['mot '], 'mot ')).toEqual({ segment: 0, offset: 3, side: 'after' })
   })
 
   it('places the caret at the first character for an empty slice', () => {
-    expect(alignVisibleText(['  ', 'abc'], '')).toEqual({ segment: 1, offset: 0 })
+    expect(alignVisibleText(['  ', 'abc'], '')).toEqual({ segment: 1, offset: 0, side: 'before' })
   })
 
   it('returns null when the rendered text does not match the source', () => {

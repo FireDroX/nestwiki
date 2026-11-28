@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   findAnchorIndex,
+  isHiddenPreviewText,
+  measureVisibleAnchors,
+  selectionFocusOffset,
   previewOffsetForLine,
   sourceLineAtOffset,
   type PreviewAnchor,
@@ -66,5 +69,61 @@ describe('sourceLineAtOffset', () => {
 
   it('returns line 1 without lines', () => {
     expect(sourceLineAtOffset([], 10)).toBe(1)
+  })
+})
+
+describe('measureVisibleAnchors', () => {
+  it('drops entries without a box and keeps the order', () => {
+    const entries = [
+      { line: 1, endLine: 1, id: 'a' },
+      { line: 3, endLine: 5, id: 'hidden' },
+      { line: 7, endLine: 7, id: 'b' },
+    ]
+    const result = measureVisibleAnchors(entries, (entry) =>
+      entry.id === 'hidden' ? null : { top: entry.line * 10, height: 5 },
+    )
+    expect(result).toEqual([
+      { line: 1, endLine: 1, top: 10, height: 5 },
+      { line: 7, endLine: 7, top: 70, height: 5 },
+    ])
+  })
+})
+
+describe('isHiddenPreviewText', () => {
+  function render(): HTMLElement {
+    const root = document.createElement('div')
+    root.innerHTML =
+      '<span class="katex"><span class="katex-mathml"><math><annotation>x^2</annotation></math></span>' +
+      '<span class="katex-html" aria-hidden="true"><span class="mord">x</span></span></span>' +
+      '<span class="other" aria-hidden="true">#</span><span class="plain">text</span>'
+    return root
+  }
+
+  it('hides the KaTeX MathML and unrelated aria-hidden text', () => {
+    const root = render()
+    expect(isHiddenPreviewText(root.querySelector('annotation')!)).toBe(true)
+    expect(isHiddenPreviewText(root.querySelector('.other')!)).toBe(true)
+  })
+
+  it('keeps the visible KaTeX rendering and plain text', () => {
+    const root = render()
+    expect(isHiddenPreviewText(root.querySelector('.mord')!)).toBe(false)
+    expect(isHiddenPreviewText(root.querySelector('.katex-html')!)).toBe(false)
+    expect(isHiddenPreviewText(root.querySelector('.plain')!)).toBe(false)
+  })
+})
+
+describe('selectionFocusOffset', () => {
+  it('follows the end of a forward selection', () => {
+    expect(selectionFocusOffset(2, 9, 'forward')).toBe(9)
+  })
+
+  it('follows the start of a backward selection', () => {
+    expect(selectionFocusOffset(2, 9, 'backward')).toBe(2)
+  })
+
+  it('falls back to the end without direction', () => {
+    expect(selectionFocusOffset(2, 9, 'none')).toBe(9)
+    expect(selectionFocusOffset(2, 9, undefined)).toBe(9)
   })
 })

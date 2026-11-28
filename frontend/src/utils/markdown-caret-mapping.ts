@@ -1,4 +1,4 @@
-import { findAnchorIndex } from '#lib/editor-preview-sync'
+import { findAnchorIndex } from '#utils/editor-preview-sync'
 
 const ALIGN_WINDOW = 8
 const FENCE_PATTERN = /^\s*(```|~~~)/
@@ -21,6 +21,7 @@ export interface CaretPosition {
 export interface RenderedMatch {
   segment: number
   offset: number
+  side: 'before' | 'after'
 }
 
 export function caretPositionFromValue(value: string, selectionStart: number): CaretPosition {
@@ -129,15 +130,6 @@ function flattenRendered(segments: string[]): RenderedChar[] {
   return flat
 }
 
-function advancePastWhitespace(segments: string[], match: RenderedMatch): RenderedMatch {
-  const current = segments[match.segment]
-  if (match.offset < current.length) {
-    return WHITESPACE.test(current[match.offset]) ? { ...match, offset: match.offset + 1 } : match
-  }
-  const next = segments[match.segment + 1]
-  return next !== undefined && next.length > 0 && WHITESPACE.test(next[0]) ? { segment: match.segment + 1, offset: 1 } : match
-}
-
 export function alignVisibleText(segments: string[], visible: string): RenderedMatch | null {
   const flat = flattenRendered(segments)
   if (flat.length === 0) {
@@ -145,7 +137,7 @@ export function alignVisibleText(segments: string[], visible: string): RenderedM
   }
   const wanted = Array.from(visible).filter((char) => !WHITESPACE.test(char))
   if (wanted.length === 0) {
-    return { segment: flat[0].segment, offset: flat[0].end - 1 }
+    return { segment: flat[0].segment, offset: flat[0].end - 1, side: 'before' }
   }
 
   let cursor = 0
@@ -171,6 +163,10 @@ export function alignVisibleText(segments: string[], visible: string): RenderedM
     return null
   }
 
-  const match = { segment: flat[lastMatched].segment, offset: flat[lastMatched].end }
-  return WHITESPACE.test(visible[visible.length - 1]) ? advancePastWhitespace(segments, match) : match
+  const match: RenderedMatch = { segment: flat[lastMatched].segment, offset: flat[lastMatched].end, side: 'after' }
+  const following = flat[lastMatched + 1]
+  if (following && WHITESPACE.test(visible[visible.length - 1])) {
+    return { segment: following.segment, offset: following.end - 1, side: 'before' }
+  }
+  return match
 }

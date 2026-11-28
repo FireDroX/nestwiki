@@ -1,16 +1,8 @@
-import { SOURCE_LINE_ATTRIBUTE, SOURCE_LINE_END_ATTRIBUTE } from '#lib/markdown-source-lines'
-
 export interface PreviewAnchor {
   line: number
   endLine: number
   top: number
   height: number
-}
-
-export interface AnchorElement {
-  element: HTMLElement
-  line: number
-  endLine: number
 }
 
 export function findAnchorIndex(lines: number[], line: number): number {
@@ -80,22 +72,32 @@ export function sourceLineAtOffset(lineTops: number[], offset: number): number {
   return index + 1 + fraction
 }
 
-export function collectAnchorElements(container: HTMLElement): AnchorElement[] {
-  const entries: AnchorElement[] = []
-  container.querySelectorAll<HTMLElement>(`[${SOURCE_LINE_ATTRIBUTE}]`).forEach((element) => {
-    const line = Number(element.getAttribute(SOURCE_LINE_ATTRIBUTE))
-    const endLine = Number(element.getAttribute(SOURCE_LINE_END_ATTRIBUTE) ?? line)
-    if (Number.isFinite(line)) {
-      entries.push({ element, line, endLine: Number.isFinite(endLine) ? endLine : line })
+export function measureVisibleAnchors<T extends { line: number; endLine: number }>(
+  entries: T[],
+  measure: (entry: T) => { top: number; height: number } | null,
+): PreviewAnchor[] {
+  const anchors: PreviewAnchor[] = []
+  for (const entry of entries) {
+    const box = measure(entry)
+    if (box) {
+      anchors.push({ line: entry.line, endLine: entry.endLine, top: box.top, height: box.height })
     }
-  })
-  return entries.sort((a, b) => a.line - b.line)
+  }
+  return anchors
 }
 
-export function measureAnchors(container: HTMLElement, entries: AnchorElement[]): PreviewAnchor[] {
-  const containerTop = container.getBoundingClientRect().top
-  return entries.map(({ element, line, endLine }) => {
-    const rect = element.getBoundingClientRect()
-    return { line, endLine, top: rect.top - containerTop + container.scrollTop, height: rect.height }
-  })
+export function isHiddenPreviewText(element: Element): boolean {
+  if (element.closest('.katex-mathml')) {
+    return true
+  }
+  const hidden = element.closest('[aria-hidden="true"]')
+  return hidden !== null && !hidden.classList.contains('katex-html') && !hidden.closest('.katex-html')
+}
+
+export function selectionFocusOffset(
+  selectionStart: number,
+  selectionEnd: number,
+  direction: string | null | undefined,
+): number {
+  return direction === 'backward' ? selectionStart : selectionEnd
 }

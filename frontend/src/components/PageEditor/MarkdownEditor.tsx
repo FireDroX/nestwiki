@@ -134,6 +134,10 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       textarea.setSelectionRange(edit.selectionStart, edit.selectionEnd)
     }
 
+    function resetTabRelease() {
+      tabReleasedRef.current = false
+    }
+
     function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
       if (event.nativeEvent.isComposing) return
       if (event.key === 'Escape') {
@@ -228,9 +232,8 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
               value={value}
               onChange={(event) => onChange(event.target.value)}
               onKeyDown={handleKeyDown}
-              onBlur={() => {
-                tabReleasedRef.current = false
-              }}
+              onMouseDown={resetTabRelease}
+              onBlur={resetTabRelease}
               placeholder={t('markdownEditor.contentPlaceholder')}
               className="field-sizing-fixed h-full min-h-[60vh] resize-none rounded-none border-0 px-5 py-4 font-mono text-sm shadow-none focus-visible:ring-0"
             />
@@ -238,7 +241,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           <div
             ref={previewRef}
             className={cn(
-              'relative min-h-[60vh] overflow-y-auto px-5 py-4 lg:block',
+              'relative min-h-[60vh] overflow-y-auto overflow-x-hidden px-5 py-4 lg:block',
               mobileView === 'edit' && 'hidden',
             )}
           >

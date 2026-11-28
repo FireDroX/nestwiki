@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Element, Root } from 'hast'
 import { pickSourceLineProps, rehypeSourceLines } from './markdown-source-lines'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import ReactMarkdown from 'react-markdown'
+import rehypeRaw from 'rehype-raw'
+import remarkGfm from 'remark-gfm'
 
 function element(tagName: string, startLine: number, endLine: number, children: Element[] = []): Element {
   return {
@@ -31,6 +36,27 @@ describe('rehypeSourceLines', () => {
     rehypeSourceLines()(tree)
     expect(strong.properties).toEqual({})
     expect(unpositioned.properties).toEqual({})
+  })
+})
+
+describe('rehypeSourceLines footnotes', () => {
+  it.each([
+    ['without rehype-raw', [rehypeSourceLines]],
+    ['after rehype-raw, which turns data-footnotes into an empty string', [rehypeRaw, rehypeSourceLines]],
+  ])('leaves the footnotes section and its content without source lines (%s)', (_label, rehypePlugins) => {
+    const html = renderToStaticMarkup(
+      createElement(
+        ReactMarkdown,
+        { remarkPlugins: [remarkGfm], rehypePlugins: rehypePlugins as never },
+        'Para[^1]\n\n[^1]: note\n',
+      ),
+    )
+    const container = document.createElement('div')
+    container.innerHTML = html
+    expect(container.querySelector('p')?.hasAttribute('data-source-line')).toBe(true)
+    const section = container.querySelector('section[data-footnotes]')!
+    expect(section).not.toBeNull()
+    expect(section.querySelectorAll('[data-source-line]')).toHaveLength(0)
   })
 })
 

@@ -1,4 +1,4 @@
-import { visit } from 'unist-util-visit'
+import { SKIP, visit } from 'unist-util-visit'
 import type { Element, Root } from 'hast'
 import { CALLOUT_TAG_NAME } from '#lib/markdown-callouts'
 import { MERMAID_TAG_NAME } from '#lib/markdown-mermaid'
@@ -42,6 +42,9 @@ export function pickSourceLineProps(props: object): Record<string, unknown> | un
 export function rehypeSourceLines() {
   return (tree: Root) => {
     visit(tree, 'element', (node: Element, _index, parent) => {
+      if (node.tagName === 'section' && node.properties?.dataFootnotes !== undefined) {
+        return SKIP
+      }
       const { position } = node
       if (!position) {
         return

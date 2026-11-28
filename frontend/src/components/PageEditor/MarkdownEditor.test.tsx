@@ -55,4 +55,16 @@ describe('MarkdownEditor indentation', () => {
     expect(onChange).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'after' })).toHaveFocus()
   })
+
+  it('indents again when a click follows Escape', async () => {
+    const onChange = vi.fn()
+    const user = userEvent.setup()
+    render(<Harness initial="abc" onChange={onChange} />)
+    await user.click(editor())
+    await user.keyboard('{Escape}')
+    await user.click(editor())
+    await user.keyboard('{End}{Tab}')
+    expect(onChange).toHaveBeenLastCalledWith('abc  ')
+    expect(editor()).toHaveFocus()
+  })
 })

@@ -1,24 +1,33 @@
 import { type RefObject, useEffect, useRef } from 'react'
+import { SOURCE_LINE_ATTRIBUTE, SOURCE_LINE_END_ATTRIBUTE } from '#lib/markdown-source-lines'
 import {
-  type AnchorElement,
-  collectAnchorElements,
-  measureAnchors,
+  isHiddenPreviewText,
+  measureVisibleAnchors,
+  type PreviewAnchor,
   previewOffsetForLine,
+  selectionFocusOffset,
   sourceLineAtOffset,
-} from '#lib/editor-preview-sync'
+} from '#utils/editor-preview-sync'
 import {
   alignVisibleText,
   blockSourceSlice,
   caretPositionFromValue,
   findContainingAnchorIndex,
+  type RenderedMatch,
   visibleSourceText,
-} from '#lib/markdown-caret-mapping'
-import { SOURCE_LINE_ATTRIBUTE } from '#lib/markdown-source-lines'
+} from '#utils/markdown-caret-mapping'
+
+interface AnchorElement {
+  element: HTMLElement
+  line: number
+  endLine: number
+}
 
 const BOTTOM_TOLERANCE_PX = 2
 const CARET_MARGIN_PX = 24
 const CARET_LEFT_GAP_PX = 6
 const CARET_HALF_WIDTH_PX = 1
+const CARET_WIDTH_PX = 2
 const DEFAULT_LINE_HEIGHT_PX = 22
 const MIRRORED_STYLES = [
   'fontFamily',
@@ -87,29 +96,74 @@ function measureLineTops(textarea: HTMLTextAreaElement): LineTopsCache {
   return { value, width, tops }
 }
 
+function hasBox(element: Element): boolean {
+  return element.getClientRects().length > 0
+}
+
+function collectAnchorElements(container: HTMLElement): AnchorElement[] {
+  const entries: AnchorElement[] = []
+  container.querySelectorAll<HTMLElement>(`[${SOURCE_LINE_ATTRIBUTE}]`).forEach((element) => {
+    const line = Number(element.getAttribute(SOURCE_LINE_ATTRIBUTE))
+    const endLine = Number(element.getAttribute(SOURCE_LINE_END_ATTRIBUTE) ?? line)
+    if (Number.isFinite(line)) {
+      entries.push({ element, line, endLine: Number.isFinite(endLine) ? endLine : line })
+    }
+  })
+  return entries.sort((a, b) => a.line - b.line)
+}
+
+function measureAnchors(container: HTMLElement, entries: AnchorElement[]): PreviewAnchor[] {
+  const containerTop = container.getBoundingClientRect().top
+  return measureVisibleAnchors(entries, ({ element }) => {
+    if (!hasBox(element)) {
+      return null
+    }
+    const rect = element.getBoundingClientRect()
+    return { top: rect.top - containerTop + container.scrollTop, height: rect.height }
+  })
+}
+
+function visibleTarget(element: HTMLElement, preview: HTMLElement): HTMLElement {
+  let target = element
+  while (!hasBox(target) && target.parentElement && target !== preview) {
+    target = target.parentElement
+  }
+  if (target instanceof HTMLDetailsElement && !target.open) {
+    return target.querySelector<HTMLElement>(':scope > summary') ?? target
+  }
+  return target
+}
+
 function collectOwnTextNodes(block: HTMLElement): Text[] {
   const nodes: Text[] = []
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
-    const owner = node.parentElement?.closest(`[${SOURCE_LINE_ATTRIBUTE}]`)
-    if (node.data.length > 0 && owner === block) {
+    const parent = node.parentElement
+    if (node.data.length === 0 || !parent || parent.closest(`[${SOURCE_LINE_ATTRIBUTE}]`) !== block) {
+      continue
+    }
+    if (!isHiddenPreviewText(parent) && hasBox(parent)) {
       nodes.push(node)
     }
   }
   return nodes
 }
 
-function characterEdge(node: Text, offset: number): { x: number; top: number; height: number } | null {
+function characterEdge(
+  node: Text,
+  offset: number,
+  side: RenderedMatch['side'],
+): { x: number; top: number; height: number } | null {
   const range = document.createRange()
-  const atStart = offset <= 0
-  range.setStart(node, atStart ? 0 : offset - 1)
-  range.setEnd(node, atStart ? Math.min(1, node.length) : offset)
+  const before = side === 'before'
+  range.setStart(node, before ? offset : Math.max(0, offset - 1))
+  range.setEnd(node, before ? Math.min(offset + 1, node.length) : offset)
   const rects = range.getClientRects()
   if (rects.length === 0) {
     return null
   }
-  const rect = atStart ? rects[0] : rects[rects.length - 1]
-  return rect.height > 0 ? { x: atStart ? rect.left : rect.right, top: rect.top, height: rect.height } : null
+  const rect = before ? rects[0] : rects[rects.length - 1]
+  return rect.height > 0 ? { x: before ? rect.left : rect.right, top: rect.top, height: rect.height } : null
 }
 
 function previewLineHeight(preview: HTMLElement): number {
@@ -195,26 +249,45 @@ export function useEditorPreviewSync({ textareaRef, previewRef, caretRef, enable
       if (!match) {
         return null
       }
-      const edge = characterEdge(nodes[match.segment], match.offset)
+      const edge = characterEdge(nodes[match.segment], match.offset, match.side)
       if (!edge) {
         return null
       }
       const previewRect = preview!.getBoundingClientRect()
+      const blockRect = entry.element.getBoundingClientRect()
+      const minLeft = blockRect.left - previewRect.left + preview!.scrollLeft
+      const maxLeft = Math.max(minLeft, blockRect.right - previewRect.left + preview!.scrollLeft - CARET_WIDTH_PX)
+      const left = edge.x - previewRect.left + preview!.scrollLeft - CARET_HALF_WIDTH_PX
       return {
-        left: Math.max(0, edge.x - previewRect.left + preview!.scrollLeft - CARET_HALF_WIDTH_PX),
+        left: Math.max(0, Math.min(Math.max(left, minLeft), maxLeft)),
         top: edge.top - previewRect.top + preview!.scrollTop,
         height: edge.height,
       }
     }
 
+    function hiddenBlockPosition(element: HTMLElement): CaretBox {
+      const target = visibleTarget(element, preview!)
+      const previewRect = preview!.getBoundingClientRect()
+      return {
+        left: blockLeftOffset(target),
+        top: target.getBoundingClientRect().top - previewRect.top + preview!.scrollTop,
+        height: previewLineHeight(preview!),
+      }
+    }
+
     function computeCaretBox(): CaretBox {
-      const { line, column } = caretPositionFromValue(textarea!.value, textarea!.selectionStart)
+      const focus = selectionFocusOffset(textarea!.selectionStart, textarea!.selectionEnd, textarea!.selectionDirection)
+      const { line, column } = caretPositionFromValue(textarea!.value, focus)
       const entries = getAnchorElements()
       const index = findContainingAnchorIndex(entries, line)
       if (index < 0) {
         return blockFallbackPosition(null, line)
       }
-      return characterPosition(entries[index], line, column) ?? blockFallbackPosition(entries[index].element, line)
+      const { element } = entries[index]
+      if (!hasBox(element)) {
+        return hiddenBlockPosition(element)
+      }
+      return characterPosition(entries[index], line, column) ?? blockFallbackPosition(element, line)
     }
 
     function updateCaret() {
