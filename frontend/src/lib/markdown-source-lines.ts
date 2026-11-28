@@ -42,7 +42,7 @@ export function pickSourceLineProps(props: object): Record<string, unknown> | un
 export function rehypeSourceLines() {
   return (tree: Root) => {
     visit(tree, 'element', (node: Element, _index, parent) => {
-      if (node.tagName === 'section' && node.properties?.dataFootnotes) {
+      if (node.tagName === 'section' && node.properties?.dataFootnotes !== undefined) {
         return SKIP
       }
       const { position } = node
