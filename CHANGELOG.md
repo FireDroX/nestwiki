@@ -2,6 +2,10 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.6.0 — 2026-12-01
+
+- ⚠️ Les images et fichiers insérés avant les liens stables s'affichent via une adresse temporaire qui expire au bout de 7 jours (ou dès que l'adresse publique du stockage disparaît). Après la mise à jour, lancer une fois `pnpm run rewrite:media-urls --base-url https://<votre-wiki> --dry-run` pour voir ce qui sera remplacé, puis la même commande sans `--dry-run` (dans le conteneur : `node dist/database/run-media-urls-rewrite.js --base-url https://<votre-wiki> [--dry-run]`). Chaque page modifiée reçoit une nouvelle version dans son historique ; rejouer la commande ne change plus rien.
+
 ## 1.5.3 — 2026-11-28
 
 - Éditeur : l'aperçu synchronisé et la barre orange ne sautent plus avec une section repliable fermée ou des notes de bas de page ; avec le curseur dans une section fermée, la barre se place sur son titre.

@@ -1,6 +1,6 @@
 {
   "name": "backend",
-  "version": "1.5.3",
+  "version": "1.6.0",
   "description": "NestWiki API: NestJS + TypeORM (MariaDB) backend with object storage, real-time updates and an MCP server.",
   "keywords": [
     "wiki",
@@ -41,7 +41,8 @@
     "seed:admin": "tsx src/database/run-admin-seed.ts",
     "seed:content": "tsx src/database/content-seed.ts",
     "backfill:avatars": "tsx --import ./scripts/register-stream-json-case-loader.mjs src/database/run-avatar-backfill.ts",
-    "backfill:links": "tsx src/database/run-page-links-backfill.ts"
+    "backfill:links": "tsx src/database/run-page-links-backfill.ts",
+    "rewrite:media-urls": "tsx src/database/run-media-urls-rewrite.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

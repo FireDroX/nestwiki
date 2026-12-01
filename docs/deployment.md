@@ -14,6 +14,8 @@ Deux versions du `docker-compose` sont disponibles :
 
 **Images/médias affichés dans les pages** : `MINIO_ENDPOINT` sert au backend pour parler à Minio en interne (ex. le nom du service Docker, injoignable depuis un navigateur) — si les images n'apparaissent pas côté client, c'est qu'il manque `MINIO_PUBLIC_ENDPOINT` (+ `MINIO_PUBLIC_PORT`/`MINIO_PUBLIC_USE_SSL`) dans `backend/.env`, pointant vers un hôte Minio joignable publiquement (ex. tunnel Cloudflare dédié) : c'est cette valeur, et seulement elle, qui sert à signer les URLs présignées données au navigateur. Sans elle, `getPresignedUrl` retombe sur `MINIO_ENDPOINT`, ce qui casse toute image en prod si celui-ci n'est pas un hôte public.
 
+**Réécrire les anciens liens médias (une fois, après la mise à jour 1.6.0)** : les images et fichiers insérés avant les liens stables contiennent une URL présignée qui expire au bout de 7 jours. `pnpm run rewrite:media-urls --base-url https://<votre-wiki> --dry-run` liste ce qui serait remplacé sans rien écrire ; la même commande sans `--dry-run` remplace chaque URL par `/api/media/<id>/raw` et crée une nouvelle version par page modifiée (l'historique reste intact). Dans le conteneur : `node dist/database/run-media-urls-rewrite.js --base-url https://<votre-wiki> [--dry-run]`. Sans `--base-url`, le script s'arrête sans rien écrire. Idempotent : rejoué, il ne trouve plus rien.
+
 **Sur le serveur, une seule fois (version complète) :**
 
 ```bash
