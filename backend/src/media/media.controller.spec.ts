@@ -158,14 +158,25 @@ describe('MediaController', () => {
     });
 
     it.each([
-      ['object missing', () => new AttachmentNotFoundException()],
-      ['storage unavailable', () => new StorageUnavailableException()],
+      [
+        'object missing',
+        () => new AttachmentNotFoundException(),
+        404,
+        undefined,
+      ],
+      [
+        'storage unavailable',
+        () => new StorageUnavailableException(),
+        502,
+        { error: 'Storage unavailable' },
+      ],
     ])(
       'sets no file headers when opening the stream fails (%s)',
-      async (_n, make) => {
+      async (_n, make, status, body) => {
         openRawStream.mockRejectedValue(make());
         const response = await get(`/media/${id}/raw`);
-        expect([404, 502]).toContain(response.status);
+        expect(response.status).toBe(status);
+        if (body) expect(response.body).toEqual(body);
         expect(response.headers['content-disposition']).toBeUndefined();
         expect(response.headers['content-range']).toBeUndefined();
         expect(response.headers.etag ?? '').not.toContain('abc');
@@ -177,7 +188,9 @@ describe('MediaController', () => {
     );
 
     it('destroys the response and logs without secrets when the pipeline fails', async () => {
-      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation();
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
       openRawStream.mockResolvedValue(
         new Readable({
           read() {
@@ -196,7 +209,9 @@ describe('MediaController', () => {
     });
 
     it('does not log a client abort', async () => {
-      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation();
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
       openRawStream.mockResolvedValue(
         new Readable({
           read() {
