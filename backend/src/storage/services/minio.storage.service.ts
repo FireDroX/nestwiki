@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import type { Readable } from 'node:stream';
 import { Client } from 'minio';
 import { StorageObjectNotFoundException } from '../../common/exceptions/storage/storage-object-not-found.exception.js';
-import { StorageUnavailableException } from '../../common/exceptions/media/storage-unavailable.exception.js';
+import { StorageUnavailableException } from '../../common/exceptions/storage/storage-unavailable.exception.js';
 import { StorageService, StoredObjectStat } from './storage.service.js';
 
 @Injectable()

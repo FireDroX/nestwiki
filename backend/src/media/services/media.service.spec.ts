@@ -6,7 +6,7 @@ import { AttachmentInUseException } from '../../common/exceptions/media/attachme
 import { AttachmentNotFoundException } from '../../common/exceptions/media/attachment-not-found.exception.js';
 import { PageAccessForbiddenException } from '../../common/exceptions/pages/page-access-forbidden.exception.js';
 import { StorageObjectNotFoundException } from '../../common/exceptions/storage/storage-object-not-found.exception.js';
-import { StorageUnavailableException } from '../../common/exceptions/media/storage-unavailable.exception.js';
+import { StorageUnavailableException } from '../../common/exceptions/storage/storage-unavailable.exception.js';
 import { UnsupportedFileTypeException } from '../../common/exceptions/media/unsupported-file-type.exception.js';
 import { ValidationException } from '../../common/exceptions/validation.exception.js';
 import { MEDIA_RAW_URL_PATTERN } from '../../common/variables.global.js';

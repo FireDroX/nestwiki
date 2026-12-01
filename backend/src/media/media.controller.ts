@@ -264,25 +264,29 @@ export class MediaController {
       ),
     });
 
+    const headOnly =
+      plan.status === 304 || plan.status === 416 || req.method === 'HEAD';
+    const source = headOnly
+      ? null
+      : await this.mediaService.openRawStream(attachment, plan.range);
+
     res.removeHeader('X-Frame-Options');
     res.status(plan.status).set(plan.headers);
 
-    if (plan.status === 304 || plan.status === 416 || req.method === 'HEAD') {
+    if (!source) {
       res.end();
       return;
     }
 
-    const source = await this.mediaService.openRawStream(
-      attachment,
-      plan.range,
-    );
     try {
       await pipeline(source, res);
     } catch (error) {
       const { code, name } = error as { code?: string; name?: string };
-      this.logger.warn(
-        `Raw media stream failed for attachment ${attachment.id}: ${code ?? name ?? 'unknown'}`,
-      );
+      if (code !== 'ERR_STREAM_PREMATURE_CLOSE') {
+        this.logger.warn(
+          `Raw media stream failed for attachment ${attachment.id}: ${code ?? name ?? 'unknown'}`,
+        );
+      }
       res.destroy();
     }
   }

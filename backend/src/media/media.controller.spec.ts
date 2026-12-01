@@ -1,12 +1,13 @@
 import { Readable } from 'node:stream';
-import type { INestApplication } from '@nestjs/common';
+import { Logger, type INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnonymousFallbackJwtAuthGuard } from '../common/guards/anonymous-fallback-jwt-auth.guard.js';
 import { PageAccessForbiddenException } from '../common/exceptions/pages/page-access-forbidden.exception.js';
-import { StorageUnavailableException } from '../common/exceptions/media/storage-unavailable.exception.js';
+import { AttachmentNotFoundException } from '../common/exceptions/media/attachment-not-found.exception.js';
+import { StorageUnavailableException } from '../common/exceptions/storage/storage-unavailable.exception.js';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 import { PermissionsGuard } from '../common/guards/permissions.guard.js';
 import { MAX_ATTACHMENT_SIZE_BYTES } from '../common/variables.global.js';
@@ -154,6 +155,62 @@ describe('MediaController', () => {
       const response = await get(`/media/${id}/raw`);
       expect(response.status).toBe(502);
       expect(response.body).toEqual({ error: 'Storage unavailable' });
+    });
+
+    it.each([
+      ['object missing', () => new AttachmentNotFoundException()],
+      ['storage unavailable', () => new StorageUnavailableException()],
+    ])(
+      'sets no file headers when opening the stream fails (%s)',
+      async (_n, make) => {
+        openRawStream.mockRejectedValue(make());
+        const response = await get(`/media/${id}/raw`);
+        expect([404, 502]).toContain(response.status);
+        expect(response.headers['content-disposition']).toBeUndefined();
+        expect(response.headers['content-range']).toBeUndefined();
+        expect(response.headers.etag ?? '').not.toContain('abc');
+        expect(response.headers['cache-control'] ?? '').not.toContain(
+          'max-age=300',
+        );
+        expect(response.headers['content-type']).not.toContain('image/png');
+      },
+    );
+
+    it('destroys the response and logs without secrets when the pipeline fails', async () => {
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation();
+      openRawStream.mockResolvedValue(
+        new Readable({
+          read() {
+            this.destroy(
+              Object.assign(new Error('secret-token'), { code: 'EBOOM' }),
+            );
+          },
+        }),
+      );
+      await get(`/media/${id}/raw`).catch(() => undefined);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const message = String(warn.mock.calls[0][0]);
+      expect(message).toContain('EBOOM');
+      expect(message).not.toContain('secret-token');
+      warn.mockRestore();
+    });
+
+    it('does not log a client abort', async () => {
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation();
+      openRawStream.mockResolvedValue(
+        new Readable({
+          read() {
+            this.destroy(
+              Object.assign(new Error('closed'), {
+                code: 'ERR_STREAM_PREMATURE_CLOSE',
+              }),
+            );
+          },
+        }),
+      );
+      await get(`/media/${id}/raw`).catch(() => undefined);
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
     });
 
     it('answers HEAD with headers only', async () => {

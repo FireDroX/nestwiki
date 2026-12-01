@@ -1,7 +1,7 @@
 import type { Client } from 'minio';
 import { Readable } from 'node:stream';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { StorageUnavailableException } from '../../common/exceptions/media/storage-unavailable.exception.js';
+import { StorageUnavailableException } from '../../common/exceptions/storage/storage-unavailable.exception.js';
 import { StorageObjectNotFoundException } from '../../common/exceptions/storage/storage-object-not-found.exception.js';
 import { MinioStorageService } from './minio.storage.service.js';
 
