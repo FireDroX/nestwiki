@@ -1,6 +1,9 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import type { Readable } from 'node:stream';
 import { Client } from 'minio';
-import { StorageService } from './storage.service.js';
+import { StorageObjectNotFoundException } from '../../common/exceptions/storage/storage-object-not-found.exception.js';
+import { StorageUnavailableException } from '../../common/exceptions/storage/storage-unavailable.exception.js';
+import { StorageService, StoredObjectStat } from './storage.service.js';
 
 @Injectable()
 export class MinioStorageService implements StorageService, OnModuleInit {
@@ -76,9 +79,50 @@ export class MinioStorageService implements StorageService, OnModuleInit {
     }
   }
 
+  async stat(bucket: string, key: string): Promise<StoredObjectStat> {
+    try {
+      const { size, etag, lastModified } = await this.client.statObject(
+        bucket,
+        key,
+      );
+      return { size, etag, lastModified };
+    } catch (error) {
+      throw this.toStorageException(error);
+    }
+  }
+
+  async openStream(
+    bucket: string,
+    key: string,
+    range?: { start: number; end: number },
+  ): Promise<Readable> {
+    try {
+      return range
+        ? await this.client.getPartialObject(
+            bucket,
+            key,
+            range.start,
+            range.end - range.start + 1,
+          )
+        : await this.client.getObject(bucket, key);
+    } catch (error) {
+      throw this.toStorageException(error);
+    }
+  }
+
+  private toStorageException(error: unknown): Error {
+    if (this.isNotFoundError(error)) {
+      return new StorageObjectNotFoundException();
+    }
+    const { code, name } = error as { code?: string; name?: string };
+    this.logger.error(`Storage request failed: ${code ?? name ?? 'unknown'}`);
+    return new StorageUnavailableException();
+  }
+
   private isNotFoundError(error: unknown): boolean {
+    const code = (error as { code?: string } | null)?.code;
     return (
-      error instanceof Error && (error as { code?: string }).code === 'NotFound'
+      error instanceof Error && (code === 'NotFound' || code === 'NoSuchKey')
     );
   }
 }

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { Readable } from 'node:stream';
 import {
   Inject,
   Injectable,
@@ -10,6 +11,7 @@ import { AttachmentInUseException } from '../../common/exceptions/media/attachme
 import { AttachmentNotFoundException } from '../../common/exceptions/media/attachment-not-found.exception.js';
 import { FileTooLargeException } from '../../common/exceptions/media/file-too-large.exception.js';
 import { StorageDeleteFailedException } from '../../common/exceptions/media/storage-delete-failed.exception.js';
+import { StorageObjectNotFoundException } from '../../common/exceptions/storage/storage-object-not-found.exception.js';
 import { UnsupportedFileTypeException } from '../../common/exceptions/media/unsupported-file-type.exception.js';
 import { ValidationException } from '../../common/exceptions/validation.exception.js';
 import type { AuthenticatedUser } from '../../common/strategies/jwt.strategy.js';
@@ -26,7 +28,10 @@ import {
 import { PagesService } from '../../pages/services/pages.service.js';
 import { PermissionsService } from '../../permissions/services/permissions.service.js';
 import { UsersService } from '../../users/services/users.service.js';
-import type { StorageService } from '../../storage/services/storage.service.js';
+import type {
+  StorageService,
+  StoredObjectStat,
+} from '../../storage/services/storage.service.js';
 import { ListMediaDto } from '../dto/in/list-media.dto.js';
 import { UploadMediaDto } from '../dto/in/upload-media.dto.js';
 import { Attachment } from '../entities/attachment.entity.js';
@@ -222,6 +227,37 @@ export class MediaService {
     return { url, expiresIn: MEDIA_PRESIGNED_URL_EXPIRY_SECONDS };
   }
 
+  async openRaw(
+    id: string,
+    currentUser?: AuthenticatedUser,
+  ): Promise<{ attachment: Attachment; stat: StoredObjectStat }> {
+    if (!UUID_REGEX.test(id)) {
+      throw new ValidationException('id must be a UUID');
+    }
+
+    const attachment = await this.attachmentsRepository.findById(id);
+    if (!attachment) {
+      throw new AttachmentNotFoundException();
+    }
+
+    await this.assertReadable(attachment, currentUser);
+
+    const stat = await this.storageService
+      .stat(this.bucket, attachment.minioKey)
+      .catch(rethrowMissingObject);
+
+    return { attachment, stat };
+  }
+
+  async openRawStream(
+    attachment: Attachment,
+    range?: { start: number; end: number },
+  ): Promise<Readable> {
+    return this.storageService
+      .openStream(this.bucket, attachment.minioKey, range)
+      .catch(rethrowMissingObject);
+  }
+
   async findExportable(
     id: string,
     currentUser?: AuthenticatedUser,
@@ -399,4 +435,11 @@ export class MediaService {
   private static parseType(raw?: string): 'image' | 'file' | undefined {
     return raw === 'image' || raw === 'file' ? raw : undefined;
   }
+}
+
+function rethrowMissingObject(error: unknown): never {
+  if (error instanceof StorageObjectNotFoundException) {
+    throw new AttachmentNotFoundException();
+  }
+  throw error;
 }

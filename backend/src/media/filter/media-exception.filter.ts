@@ -47,6 +47,11 @@ export class MediaExceptionFilter implements ExceptionFilter {
         return { statusCode: HttpStatus.CONFLICT, error: exception.message };
       case 'ValidationException':
         return { statusCode: HttpStatus.BAD_REQUEST, error: exception.message };
+      case 'StorageUnavailableException':
+        return {
+          statusCode: HttpStatus.BAD_GATEWAY,
+          error: exception.message,
+        };
       case 'StorageDeleteFailedException':
         return {
           statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
