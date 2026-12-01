@@ -7,14 +7,18 @@ import {
   HttpStatus,
   Param,
   Post,
+  Req,
   Res,
   UploadedFile,
   UseFilters,
+  Logger,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { FileInterceptor } from '@nestjs/platform-express';
-import type { Response } from 'express';
+import { pipeline } from 'node:stream/promises';
+import type { Request, Response } from 'express';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -28,6 +32,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiResponse,
   ApiPayloadTooLargeResponse,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -36,6 +41,10 @@ import {
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { RequirePermission } from '../common/decorators/require-permission.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
+import {
+  planStoredFileResponse,
+  resolveFrameAncestors,
+} from '../common/http/stored-file.response.js';
 import { ResponseDto } from '../common/dto/response.dto.js';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 import { AnonymousFallbackJwtAuthGuard } from '../common/guards/anonymous-fallback-jwt-auth.guard.js';
@@ -43,8 +52,11 @@ import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard.j
 import { PermissionsGuard } from '../common/guards/permissions.guard.js';
 import type { AuthenticatedUser } from '../common/strategies/jwt.strategy.js';
 import {
+  ALLOWED_ATTACHMENT_MIME_TYPES,
+  INLINE_ATTACHMENT_MIME_TYPES,
   MAX_ATTACHMENT_SIZE_BYTES,
   MAX_ATTACHMENT_SIZE_MB,
+  MEDIA_RAW_CACHE_MAX_AGE_SECONDS,
 } from '../common/variables.global.js';
 import { ListMediaDto } from './dto/in/list-media.dto.js';
 import { UploadMediaDto } from './dto/in/upload-media.dto.js';
@@ -59,7 +71,12 @@ import { MediaService, UploadedMediaFile } from './services/media.service.js';
 @Controller('media')
 @UseFilters(MediaExceptionFilter)
 export class MediaController {
-  constructor(private readonly mediaService: MediaService) {}
+  private readonly logger = new Logger(MediaController.name);
+
+  constructor(
+    private readonly mediaService: MediaService,
+    private readonly configService: ConfigService,
+  ) {}
 
   @Post('upload')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -186,14 +203,20 @@ export class MediaController {
     return AttachmentMapper.toPresignedUrlResponse(url, expiresIn);
   }
 
-  @Get(':id/raw')
+  @Get([':id/raw', ':id/raw/:filename'])
   @UseGuards(AnonymousFallbackJwtAuthGuard)
   @ApiOperation({
-    summary: 'Rediriger vers le fichier via une URL présignée fraîche',
+    summary: 'Servir le fichier directement, sans redirection',
     description:
-      'URL stable à référencer depuis le contenu Markdown des pages : régénère une URL présignée à chaque appel et redirige (302), donc ne devient jamais invalide contrairement à une URL présignée embarquée telle quelle.',
+      'URL stable à référencer depuis le contenu Markdown des pages : le backend lit le stockage et renvoie le fichier (Range, ETag, 304). Le segment filename est ignoré, il sert seulement aux clients qui lisent l’extension dans l’URL.',
   })
   @ApiParam({ name: 'id', description: "Identifiant de l'attachment" })
+  @ApiOkResponse({ description: 'Le fichier.' })
+  @ApiResponse({ status: 206, description: 'Extrait demandé via Range.' })
+  @ApiResponse({
+    status: 304,
+    description: 'Fichier inchangé (If-None-Match).',
+  })
   @ApiBadRequestResponse({
     description: "L'id n'est pas un UUID valide.",
     type: ErrorResponseDto,
@@ -206,13 +229,62 @@ export class MediaController {
     description: "Le média n'existe pas.",
     type: ErrorResponseDto,
   })
+  @ApiResponse({ status: 416, description: 'Plage demandée hors du fichier.' })
+  @ApiResponse({
+    status: 502,
+    description: 'Stockage indisponible.',
+    type: ErrorResponseDto,
+  })
   async getRaw(
     @Param('id') id: string,
+    @Req() req: Request,
     @Res() res: Response,
     @CurrentUser() user?: AuthenticatedUser,
   ): Promise<void> {
-    const { url } = await this.mediaService.getPresignedUrl(id, user);
-    res.redirect(url);
+    const { attachment, stat } = await this.mediaService.openRaw(id, user);
+
+    const plan = planStoredFileResponse({
+      requestHeaders: {
+        range: req.get('range'),
+        ifNoneMatch: req.get('if-none-match'),
+        ifRange: req.get('if-range'),
+      },
+      file: {
+        size: stat.size,
+        etag: stat.etag,
+        lastModified: stat.lastModified,
+        mimeType: attachment.mimeType,
+        filename: attachment.filename,
+      },
+      allowedMimeTypes: ALLOWED_ATTACHMENT_MIME_TYPES,
+      inlineMimeTypes: INLINE_ATTACHMENT_MIME_TYPES,
+      cacheMaxAgeSeconds: MEDIA_RAW_CACHE_MAX_AGE_SECONDS,
+      frameAncestors: resolveFrameAncestors(
+        this.configService.get<string>('FRONTEND_URL'),
+      ),
+    });
+
+    res.removeHeader('X-Frame-Options');
+    res.status(plan.status).set(plan.headers);
+
+    if (plan.status === 304 || plan.status === 416 || req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+
+    const source = await this.mediaService.openRawStream(
+      attachment,
+      plan.range,
+    );
+    try {
+      await pipeline(source, res);
+    } catch (error) {
+      const { code, name } = error as { code?: string; name?: string };
+      this.logger.warn(
+        `Raw media stream failed for attachment ${attachment.id}: ${code ?? name ?? 'unknown'}`,
+      );
+      res.destroy();
+    }
   }
 
   @Delete(':id')

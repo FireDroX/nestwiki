@@ -1,7 +1,12 @@
+import { Readable } from 'node:stream';
 import type { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AnonymousFallbackJwtAuthGuard } from '../common/guards/anonymous-fallback-jwt-auth.guard.js';
+import { PageAccessForbiddenException } from '../common/exceptions/pages/page-access-forbidden.exception.js';
+import { StorageUnavailableException } from '../common/exceptions/media/storage-unavailable.exception.js';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 import { PermissionsGuard } from '../common/guards/permissions.guard.js';
 import { MAX_ATTACHMENT_SIZE_BYTES } from '../common/variables.global.js';
@@ -13,14 +18,29 @@ type HttpServer = Parameters<typeof request>[0];
 describe('MediaController', () => {
   let app: INestApplication;
   const uploadFile = vi.fn();
+  const openRaw = vi.fn();
+  const openRawStream = vi.fn();
 
   beforeEach(async () => {
     uploadFile.mockReset();
+    openRaw.mockReset();
+    openRawStream.mockReset();
     const moduleRef = await Test.createTestingModule({
       controllers: [MediaController],
-      providers: [{ provide: MediaService, useValue: { uploadFile } }],
+      providers: [
+        {
+          provide: MediaService,
+          useValue: { uploadFile, openRaw, openRawStream },
+        },
+        {
+          provide: ConfigService,
+          useValue: { get: () => 'http://localhost:5173' },
+        },
+      ],
     })
       .overrideGuard(JwtAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(AnonymousFallbackJwtAuthGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(PermissionsGuard)
       .useValue({ canActivate: () => true })
@@ -50,5 +70,99 @@ describe('MediaController', () => {
 
     expect(response.status).toBe(400);
     expect(uploadFile).not.toHaveBeenCalled();
+  });
+
+  describe('GET /media/:id/raw', () => {
+    const id = '00000000-0000-4000-8000-000000000001';
+    const attachment = { id, mimeType: 'image/png', filename: 'a.png' };
+    const stat = { size: 1000, etag: 'abc', lastModified: new Date(0) };
+    const get = (path: string) =>
+      request(app.getHttpServer() as HttpServer).get(path);
+
+    beforeEach(() => {
+      openRaw.mockResolvedValue({ attachment, stat });
+      openRawStream.mockImplementation(
+        (_a, range?: { start: number; end: number }) =>
+          Promise.resolve(
+            Readable.from([
+              Buffer.alloc(range ? range.end - range.start + 1 : 1000, 1),
+            ]),
+          ),
+      );
+    });
+
+    it('serves the file directly with its headers', async () => {
+      const response = await get(`/media/${id}/raw`).buffer(true);
+
+      expect(response.status).toBe(200);
+      expect(response.headers.location).toBeUndefined();
+      expect(response.headers['x-frame-options']).toBeUndefined();
+      expect(response.headers['x-content-type-options']).toBe('nosniff');
+      expect(response.headers['content-type']).toContain('image/png');
+      expect(response.body).toHaveLength(1000);
+    });
+
+    it('serves the same file under /raw/:filename', async () => {
+      const response = await get(`/media/${id}/raw/some-name.png`);
+      expect(response.status).toBe(200);
+      expect(response.headers['content-length']).toBe('1000');
+    });
+
+    it('answers a Range request with 206', async () => {
+      const response = await get(`/media/${id}/raw`).set('Range', 'bytes=0-99');
+      expect(response.status).toBe(206);
+      expect(response.headers['content-length']).toBe('100');
+      expect(response.headers['content-range']).toBe('bytes 0-99/1000');
+      expect(openRawStream).toHaveBeenCalledWith(attachment, {
+        start: 0,
+        end: 99,
+      });
+    });
+
+    it('answers 416 without opening the stream', async () => {
+      const response = await get(`/media/${id}/raw`).set(
+        'Range',
+        'bytes=999999999-',
+      );
+      expect(response.status).toBe(416);
+      expect(response.headers['content-range']).toBe('bytes */1000');
+      expect(openRawStream).not.toHaveBeenCalled();
+    });
+
+    it('answers 304 with an empty body', async () => {
+      const response = await get(`/media/${id}/raw`).set(
+        'If-None-Match',
+        '"abc"',
+      );
+      expect(response.status).toBe(304);
+      expect(response.text ?? '').toBe('');
+      expect(openRawStream).not.toHaveBeenCalled();
+    });
+
+    it('checks access before honouring If-None-Match', async () => {
+      openRaw.mockRejectedValue(new PageAccessForbiddenException());
+      const response = await get(`/media/${id}/raw`).set(
+        'If-None-Match',
+        '"abc"',
+      );
+      expect(response.status).toBe(403);
+      expect(openRawStream).not.toHaveBeenCalled();
+    });
+
+    it('answers 502 when the storage is unavailable', async () => {
+      openRaw.mockRejectedValue(new StorageUnavailableException());
+      const response = await get(`/media/${id}/raw`);
+      expect(response.status).toBe(502);
+      expect(response.body).toEqual({ error: 'Storage unavailable' });
+    });
+
+    it('answers HEAD with headers only', async () => {
+      const response = await request(app.getHttpServer() as HttpServer).head(
+        `/media/${id}/raw`,
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers['content-length']).toBe('1000');
+      expect(openRawStream).not.toHaveBeenCalled();
+    });
   });
 });

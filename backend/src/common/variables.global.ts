@@ -176,3 +176,11 @@ export const ATTACHMENT_MIME_TYPES_BY_EXTENSION: Record<string, string> = {
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   zip: 'application/zip',
 };
+export const INLINE_ATTACHMENT_MIME_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'application/pdf',
+];
+export const MEDIA_RAW_CACHE_MAX_AGE_SECONDS = 300;

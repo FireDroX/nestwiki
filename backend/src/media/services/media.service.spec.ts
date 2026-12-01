@@ -4,6 +4,12 @@ import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { UserActivityLogService } from '../../activity/services/user-activity-log.service.js';
 import { AttachmentInUseException } from '../../common/exceptions/media/attachment-in-use.exception.js';
 import { AttachmentNotFoundException } from '../../common/exceptions/media/attachment-not-found.exception.js';
+import { PageAccessForbiddenException } from '../../common/exceptions/pages/page-access-forbidden.exception.js';
+import { StorageObjectNotFoundException } from '../../common/exceptions/storage/storage-object-not-found.exception.js';
+import { StorageUnavailableException } from '../../common/exceptions/media/storage-unavailable.exception.js';
+import { UnsupportedFileTypeException } from '../../common/exceptions/media/unsupported-file-type.exception.js';
+import { ValidationException } from '../../common/exceptions/validation.exception.js';
+import { MEDIA_RAW_URL_PATTERN } from '../../common/variables.global.js';
 import type { AuthenticatedUser } from '../../common/strategies/jwt.strategy.js';
 import { PagesService } from '../../pages/services/pages.service.js';
 import { PermissionsService } from '../../permissions/services/permissions.service.js';
@@ -50,6 +56,8 @@ describe('MediaService', () => {
     delete: ReturnType<typeof vi.fn>;
     download: ReturnType<typeof vi.fn>;
     getPresignedUrl: ReturnType<typeof vi.fn>;
+    stat: ReturnType<typeof vi.fn>;
+    openStream: ReturnType<typeof vi.fn>;
   };
   let pagesService: { getByIdOrFail: ReturnType<typeof vi.fn> };
   let permissionsService: { can: Mock<PermissionsService['can']> };
@@ -67,6 +75,8 @@ describe('MediaService', () => {
       delete: vi.fn().mockResolvedValue(undefined),
       download: vi.fn().mockResolvedValue(Buffer.from('png')),
       getPresignedUrl: vi.fn().mockResolvedValue('https://signed'),
+      stat: vi.fn(),
+      openStream: vi.fn(),
     };
     pagesService = { getByIdOrFail: vi.fn().mockResolvedValue({}) };
     permissionsService = { can: vi.fn().mockResolvedValue(true) };
@@ -342,5 +352,109 @@ describe('MediaService', () => {
         await service.findExportable(ATTACHMENT_ID, UPLOADER),
       ).not.toBeNull();
     });
+  });
+
+  describe('openRaw', () => {
+    const stat = { size: 3, etag: 'abc', lastModified: new Date(0) };
+
+    beforeEach(() => {
+      storageService.stat.mockResolvedValue(stat);
+    });
+
+    it('rejects a non-UUID id', async () => {
+      await expect(service.openRaw('nope')).rejects.toBeInstanceOf(
+        ValidationException,
+      );
+    });
+
+    it('rejects an unknown attachment', async () => {
+      attachmentsRepository.findById.mockResolvedValueOnce(null);
+      await expect(service.openRaw(ATTACHMENT_ID)).rejects.toBeInstanceOf(
+        AttachmentNotFoundException,
+      );
+    });
+
+    it('refuses an unreadable page before touching the storage', async () => {
+      attachmentsRepository.findById.mockResolvedValue(
+        buildAttachment({ pageId: 'p1' }),
+      );
+      pagesService.getByIdOrFail.mockRejectedValueOnce(
+        new PageAccessForbiddenException(),
+      );
+
+      await expect(service.openRaw(ATTACHMENT_ID)).rejects.toBeInstanceOf(
+        PageAccessForbiddenException,
+      );
+      expect(storageService.stat).not.toHaveBeenCalled();
+    });
+
+    it('hides a page-less attachment from other users', async () => {
+      await expect(
+        service.openRaw(ATTACHMENT_ID, { ...UPLOADER, id: 'u2' }),
+      ).rejects.toBeInstanceOf(AttachmentNotFoundException);
+      expect(storageService.stat).not.toHaveBeenCalled();
+    });
+
+    it('maps a missing storage object to AttachmentNotFound', async () => {
+      storageService.stat.mockRejectedValueOnce(
+        new StorageObjectNotFoundException(),
+      );
+      await expect(
+        service.openRaw(ATTACHMENT_ID, UPLOADER),
+      ).rejects.toBeInstanceOf(AttachmentNotFoundException);
+    });
+
+    it('lets a storage failure propagate', async () => {
+      storageService.stat.mockRejectedValueOnce(
+        new StorageUnavailableException(),
+      );
+      await expect(
+        service.openRaw(ATTACHMENT_ID, UPLOADER),
+      ).rejects.toBeInstanceOf(StorageUnavailableException);
+    });
+
+    it('returns the attachment and its stat', async () => {
+      const result = await service.openRaw(ATTACHMENT_ID, UPLOADER);
+      expect(result.stat).toBe(stat);
+      expect(result.attachment.id).toBe(ATTACHMENT_ID);
+      expect(storageService.stat).toHaveBeenCalledWith(
+        'bucket',
+        result.attachment.minioKey,
+      );
+    });
+  });
+
+  describe('openRawStream', () => {
+    it('forwards the range and maps a missing object', async () => {
+      const attachment = buildAttachment();
+      storageService.openStream.mockRejectedValueOnce(
+        new StorageObjectNotFoundException(),
+      );
+      await expect(
+        service.openRawStream(attachment, { start: 0, end: 9 }),
+      ).rejects.toBeInstanceOf(AttachmentNotFoundException);
+      expect(storageService.openStream).toHaveBeenCalledWith(
+        'bucket',
+        attachment.minioKey,
+        { start: 0, end: 9 },
+      );
+    });
+  });
+
+  describe('uploadFile type validation', () => {
+    it.each(['image/svg+xml', 'text/html'])('refuses %s', async (mimetype) => {
+      await expect(
+        service.uploadFile(
+          { originalname: 'x', mimetype, size: 1, buffer: Buffer.from('x') },
+          {},
+          'u1',
+        ),
+      ).rejects.toBeInstanceOf(UnsupportedFileTypeException);
+    });
+  });
+
+  it('matches raw URLs that carry a filename suffix', () => {
+    const url = `/api/media/${ATTACHMENT_ID}/raw/file.png`;
+    expect([...url.matchAll(MEDIA_RAW_URL_PATTERN)][0][1]).toBe(ATTACHMENT_ID);
   });
 });

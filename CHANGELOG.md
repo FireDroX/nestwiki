@@ -2,6 +2,10 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.6.1 — 2026-12-01
+
+- Sécurité : les images, PDF et fichiers joints sont désormais servis directement par le wiki, sans redirection vers le stockage ; un fichier envoyé ne peut plus exécuter de script dans le navigateur, et les fichiers non affichables sont toujours proposés en téléchargement.
+
 ## 1.6.0 — 2026-12-01
 
 - ⚠️ Les images et fichiers insérés avant les liens stables s'affichent via une adresse temporaire qui expire au bout de 7 jours (ou dès que l'adresse publique du stockage disparaît). Après la mise à jour, lancer une fois `pnpm run rewrite:media-urls --base-url https://<votre-wiki> --dry-run` pour voir ce qui sera remplacé, puis la même commande sans `--dry-run` (dans le conteneur : `node dist/database/run-media-urls-rewrite.js --base-url https://<votre-wiki> [--dry-run]`). Chaque page modifiée reçoit une nouvelle version dans son historique ; rejouer la commande ne change plus rien.

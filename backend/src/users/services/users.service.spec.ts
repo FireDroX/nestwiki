@@ -112,6 +112,8 @@ describe('UsersService', () => {
         .mockResolvedValue('https://storage.example/signed'),
       delete: vi.fn().mockResolvedValue(undefined),
       exists: vi.fn(),
+      stat: vi.fn(),
+      openStream: vi.fn(),
     };
     userActivityLogService = {
       record: vi.fn().mockResolvedValue(undefined),
