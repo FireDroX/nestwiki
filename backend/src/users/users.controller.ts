@@ -9,7 +9,9 @@ import {
   Patch,
   Post,
   Put,
+  Logger,
   Query,
+  Req,
   Res,
   UploadedFile,
   UseFilters,
@@ -17,7 +19,8 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import type { Response } from 'express';
+import { ConfigService } from '@nestjs/config';
+import type { Request, Response } from 'express';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -30,6 +33,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiPayloadTooLargeResponse,
+  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -45,12 +49,16 @@ import { RequirePermission } from '../common/decorators/require-permission.decor
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
 import { PaginatedResponseDto } from '../common/dto/paginated-response.dto.js';
 import { ResponseDto } from '../common/dto/response.dto.js';
+import { sendStoredFile } from '../common/http/send-stored-file.js';
+import { resolveFrameAncestors } from '../common/http/stored-file.response.js';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 import { PermissionsGuard } from '../common/guards/permissions.guard.js';
 import type { AuthenticatedUser } from '../common/strategies/jwt.strategy.js';
 import {
   AVATAR_MAX_SIZE_BYTES,
+  AVATAR_CACHE_MAX_AGE_SECONDS,
   AVATAR_MAX_SIZE_MB,
+  AVATAR_MIME_TYPES,
 } from '../common/variables.global.js';
 import { PagesService } from '../pages/services/pages.service.js';
 import { CreateAccessRuleDto } from '../permissions/dto/in/create-access-rule.dto.js';
@@ -81,7 +89,10 @@ import { UploadedAvatarFile, UsersService } from './services/users.service.js';
 @Controller('users')
 @UseFilters(UsersExceptionFilter)
 export class UsersController {
+  private readonly logger = new Logger(UsersController.name);
+
   constructor(
+    private readonly configService: ConfigService,
     private readonly usersService: UsersService,
     private readonly commentsService: CommentsService,
     private readonly pagesService: PagesService,
@@ -245,22 +256,52 @@ export class UsersController {
 
   @Get(':id/avatar')
   @ApiOperation({
-    summary:
-      "Rediriger vers la photo de profil d'un utilisateur via une URL présignée fraîche",
+    summary: "Servir la photo de profil d'un utilisateur",
     description:
-      'URL stable à référencer comme src d’image : régénère une URL présignée à chaque appel et redirige (302), donc ne devient jamais invalide contrairement à une URL présignée embarquée telle quelle.',
+      'URL stable à référencer comme src d’image : le backend lit le stockage et renvoie l’image directement (ETag, 304), sans redirection.',
   })
   @ApiParam({ name: 'id', description: "Identifiant de l'utilisateur" })
+  @ApiOkResponse({ description: 'L’image.' })
+  @ApiResponse({
+    status: 304,
+    description: 'Image inchangée (If-None-Match).',
+  })
   @ApiNotFoundResponse({
     description: "L'utilisateur n'existe pas ou n'a pas de photo de profil.",
     type: ErrorResponseDto,
   })
+  @ApiResponse({
+    status: 502,
+    description: 'Stockage indisponible.',
+    type: ErrorResponseDto,
+  })
   async getAvatar(
     @Param('id') id: string,
+    @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
-    const url = await this.usersService.getAvatarRedirectUrl(id);
-    res.redirect(url);
+    const { stat, mimeType, filename, extension } =
+      await this.usersService.openAvatar(id);
+
+    await sendStoredFile(req, res, {
+      file: {
+        size: stat.size,
+        etag: stat.etag,
+        lastModified: stat.lastModified,
+        mimeType,
+        filename,
+      },
+      allowedMimeTypes: AVATAR_MIME_TYPES,
+      inlineMimeTypes: AVATAR_MIME_TYPES,
+      cacheMaxAgeSeconds: AVATAR_CACHE_MAX_AGE_SECONDS,
+      frameAncestors: resolveFrameAncestors(
+        this.configService.get<string>('FRONTEND_URL'),
+      ),
+      openStream: (range) =>
+        this.usersService.openAvatarStream(id, extension, range),
+      logStreamFailure: (reason) =>
+        this.logger.warn(`Avatar stream failed for user ${id}: ${reason}`),
+    });
   }
 }
 

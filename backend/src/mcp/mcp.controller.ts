@@ -18,7 +18,7 @@ import type { McpAuthenticatedRequest } from './guards/mcp-api-key.guard.js';
 import { McpOAuthGuard } from './guards/mcp-oauth.guard.js';
 import type { McpAuthContext } from './services/api-keys.service.js';
 import { McpServerService } from './services/mcp-server.service.js';
-import { resolveRequestBaseUrl } from './utils/request-base-url.util.js';
+import { resolveRequestBaseUrl } from '../common/utils/request-base-url.util.js';
 
 const SESSION_ID_HEADER = 'mcp-session-id';
 

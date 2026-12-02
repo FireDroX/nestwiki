@@ -21,7 +21,7 @@ import { RegisterOAuthClientDto } from './dto/in/register-oauth-client.dto.js';
 import { OAuthExceptionFilter } from './filter/oauth.exception.filter.js';
 import { OAuthClientMapper } from './mapper/oauth-client.mapper.js';
 import { OAuthClientsService } from './services/oauth-clients.service.js';
-import { resolveRequestBaseUrl } from './utils/request-base-url.util.js';
+import { resolveRequestBaseUrl } from '../common/utils/request-base-url.util.js';
 
 @ApiExcludeController()
 @Controller()

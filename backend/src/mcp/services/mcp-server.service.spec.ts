@@ -23,7 +23,7 @@ describe('McpServerService', () => {
   let service: McpServerService;
   let registry: McpToolsRegistry;
   let uploadFile: ReturnType<typeof vi.fn>;
-  let getPresignedUrl: ReturnType<typeof vi.fn>;
+  let getReadable: ReturnType<typeof vi.fn>;
   let listTrash: ReturnType<typeof vi.fn>;
   let restore: ReturnType<typeof vi.fn>;
   let getBacklinks: ReturnType<typeof vi.fn>;
@@ -31,12 +31,14 @@ describe('McpServerService', () => {
 
   beforeEach(async () => {
     uploadFile = vi.fn().mockResolvedValue({
-      attachment: { id: 'media-1', filename: 'schema.png' },
-      url: 'https://storage.example/presigned?X-Amz-Expires=900',
+      id: 'media-1',
+      filename: 'schema.png',
+      mimeType: 'image/png',
     });
-    getPresignedUrl = vi.fn().mockResolvedValue({
-      url: 'https://storage.example/presigned?X-Amz-Expires=900',
-      expiresIn: 900,
+    getReadable = vi.fn().mockResolvedValue({
+      id: 'media-1',
+      filename: 'schema.png',
+      mimeType: 'image/png',
     });
     listTrash = vi.fn().mockResolvedValue([{ id: 'p1', title: 'Guide' }]);
     restore = vi.fn().mockResolvedValue(undefined);
@@ -79,7 +81,7 @@ describe('McpServerService', () => {
         { listTrash, restore } as unknown as PageTrashService,
       ),
       ...buildMediaTools(
-        { uploadFile, getPresignedUrl } as unknown as MediaService,
+        { uploadFile, getReadable } as unknown as MediaService,
         {
           findById: vi.fn().mockResolvedValue({ id: 'user-1', role: 'admin' }),
         } as unknown as UsersService,
@@ -223,17 +225,59 @@ describe('McpServerService', () => {
     });
   });
 
-  it('returns the permanent embedUrl alongside the presigned url of a media', async () => {
+  it('returns a PDF upload address ending with its file name', async () => {
+    uploadFile.mockResolvedValue({
+      id: 'media-2',
+      filename: 'my doc.pdf',
+      mimeType: 'application/pdf',
+    });
+    const client = await connect(['media:write']);
+    const result = await client.callTool({
+      name: 'wiki_upload_image',
+      arguments: {
+        filename: 'my doc.pdf',
+        mimeType: 'application/pdf',
+        contentBase64: 'aGVsbG8=',
+      },
+    });
+    const [content] = result.content as { type: string; text: string }[];
+    expect(content.text).not.toContain('X-Amz-');
+    expect((JSON.parse(content.text) as { embedUrl: string }).embedUrl).toBe(
+      'https://wiki.example.com/api/media/media-2/raw/my%20doc.pdf',
+    );
+  });
+
+  it('returns the same permanent address as url and embedUrl, without expiry', async () => {
     const client = await connect(['media:read']);
     const result = await client.callTool({
       name: 'wiki_get_media_url',
       arguments: { attachmentId: 'media-1' },
     });
     const [content] = result.content as { type: string; text: string }[];
+    expect(content.text).not.toContain('X-Amz-');
     expect(JSON.parse(content.text)).toEqual({
-      url: 'https://storage.example/presigned?X-Amz-Expires=900',
-      expiresIn: 900,
+      url: 'https://wiki.example.com/api/media/media-1/raw',
+      expiresIn: null,
       embedUrl: 'https://wiki.example.com/api/media/media-1/raw',
     });
+  });
+
+  it('ends the address of a PDF with its file name', async () => {
+    getReadable.mockResolvedValue({
+      id: 'media-2',
+      filename: 'my doc.pdf',
+      mimeType: 'application/pdf',
+    });
+    const client = await connect(['media:read']);
+    const result = await client.callTool({
+      name: 'wiki_get_media_url',
+      arguments: { attachmentId: 'media-2' },
+    });
+    const [content] = result.content as { type: string; text: string }[];
+    const body = JSON.parse(content.text) as { url: string; embedUrl: string };
+    expect(body.url).toBe(body.embedUrl);
+    expect(body.url).toBe(
+      'https://wiki.example.com/api/media/media-2/raw/my%20doc.pdf',
+    );
   });
 });

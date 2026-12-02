@@ -55,7 +55,6 @@ describe('MediaService', () => {
   let storageService: {
     delete: ReturnType<typeof vi.fn>;
     download: ReturnType<typeof vi.fn>;
-    getPresignedUrl: ReturnType<typeof vi.fn>;
     stat: ReturnType<typeof vi.fn>;
     openStream: ReturnType<typeof vi.fn>;
   };
@@ -74,7 +73,6 @@ describe('MediaService', () => {
     storageService = {
       delete: vi.fn().mockResolvedValue(undefined),
       download: vi.fn().mockResolvedValue(Buffer.from('png')),
-      getPresignedUrl: vi.fn().mockResolvedValue('https://signed'),
       stat: vi.fn(),
       openStream: vi.fn(),
     };
@@ -176,31 +174,30 @@ describe('MediaService', () => {
     });
   });
 
-  describe('getPresignedUrl', () => {
+  describe('getReadable', () => {
     it('hides an attachment without a page from anonymous visitors', async () => {
       await expect(
-        service.getPresignedUrl(ATTACHMENT_ID, undefined),
+        service.getReadable(ATTACHMENT_ID, undefined),
       ).rejects.toBeInstanceOf(AttachmentNotFoundException);
-      expect(storageService.getPresignedUrl).not.toHaveBeenCalled();
     });
 
     it('hides an attachment without a page from other members', async () => {
       await expect(
-        service.getPresignedUrl(ATTACHMENT_ID, { ...UPLOADER, id: 'u2' }),
+        service.getReadable(ATTACHMENT_ID, { ...UPLOADER, id: 'u2' }),
       ).rejects.toBeInstanceOf(AttachmentNotFoundException);
     });
 
     it('lets the uploader and admins read an attachment without a page', async () => {
       await expect(
-        service.getPresignedUrl(ATTACHMENT_ID, UPLOADER),
-      ).resolves.toMatchObject({ url: 'https://signed' });
+        service.getReadable(ATTACHMENT_ID, UPLOADER),
+      ).resolves.toMatchObject({ id: ATTACHMENT_ID });
       await expect(
-        service.getPresignedUrl(ATTACHMENT_ID, {
+        service.getReadable(ATTACHMENT_ID, {
           id: 'admin',
           email: 'admin@example.com',
           role: 'admin',
         }),
-      ).resolves.toMatchObject({ url: 'https://signed' });
+      ).resolves.toMatchObject({ id: ATTACHMENT_ID });
     });
 
     it('checks the page of an attached media', async () => {
@@ -210,7 +207,7 @@ describe('MediaService', () => {
       pagesService.getByIdOrFail.mockRejectedValueOnce(new Error('forbidden'));
 
       await expect(
-        service.getPresignedUrl(ATTACHMENT_ID, UPLOADER),
+        service.getReadable(ATTACHMENT_ID, UPLOADER),
       ).rejects.toThrow('forbidden');
       expect(pagesService.getByIdOrFail).toHaveBeenCalledWith('p1', UPLOADER);
     });

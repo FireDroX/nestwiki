@@ -17,7 +17,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { pipeline } from 'node:stream/promises';
 import type { Request, Response } from 'express';
 import {
   ApiBadRequestResponse,
@@ -41,11 +40,10 @@ import {
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { RequirePermission } from '../common/decorators/require-permission.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
-import {
-  planStoredFileResponse,
-  resolveFrameAncestors,
-} from '../common/http/stored-file.response.js';
+import { sendStoredFile } from '../common/http/send-stored-file.js';
+import { resolveFrameAncestors } from '../common/http/stored-file.response.js';
 import { ResponseDto } from '../common/dto/response.dto.js';
+import { resolveRequestBaseUrl } from '../common/utils/request-base-url.util.js';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 import { AnonymousFallbackJwtAuthGuard } from '../common/guards/anonymous-fallback-jwt-auth.guard.js';
 import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard.js';
@@ -62,7 +60,7 @@ import { ListMediaDto } from './dto/in/list-media.dto.js';
 import { UploadMediaDto } from './dto/in/upload-media.dto.js';
 import { AttachmentResponseDto } from './dto/out/attachment-response.dto.js';
 import { MediaLibraryResponseDto } from './dto/out/media-library-response.dto.js';
-import { PresignedUrlResponseDto } from './dto/out/presigned-url-response.dto.js';
+import { MediaUrlResponseDto } from './dto/out/media-url-response.dto.js';
 import { MediaExceptionFilter } from './filter/media-exception.filter.js';
 import { AttachmentMapper } from './mapper/attachment.mapper.js';
 import { MediaService, UploadedMediaFile } from './services/media.service.js';
@@ -89,7 +87,7 @@ export class MediaController {
     }),
   )
   @ApiConsumes('multipart/form-data')
-  @ApiOperation({ summary: 'Uploader un fichier vers Minio' })
+  @ApiOperation({ summary: 'Uploader un fichier' })
   @ApiBody({
     schema: {
       type: 'object',
@@ -124,13 +122,10 @@ export class MediaController {
     @UploadedFile() file: UploadedMediaFile | undefined,
     @Body() dto: UploadMediaDto,
     @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
   ): Promise<ResponseDto<AttachmentResponseDto>> {
-    const { attachment, url } = await this.mediaService.uploadFile(
-      file,
-      dto,
-      user.id,
-    );
-    return AttachmentMapper.toResponse(attachment, url);
+    const attachment = await this.mediaService.uploadFile(file, dto, user.id);
+    return AttachmentMapper.toResponse(attachment, resolveRequestBaseUrl(req));
   }
 
   @Post()
@@ -163,23 +158,30 @@ export class MediaController {
   })
   async list(
     @Body() dto: ListMediaDto,
+    @Req() req: Request,
     @CurrentUser() user?: AuthenticatedUser,
   ): Promise<
     ResponseDto<AttachmentResponseDto[]> | ResponseDto<MediaLibraryResponseDto>
   > {
+    const baseUrl = resolveRequestBaseUrl(req);
     if (dto.pageId) {
       const results = await this.mediaService.findAllByPage(dto.pageId, user);
-      return AttachmentMapper.toListResponse(results);
+      return AttachmentMapper.toListResponse(results, baseUrl);
     }
 
     const { items, total } = await this.mediaService.findLibrary(dto, user);
-    return AttachmentMapper.toLibraryResponse(items, total);
+    return AttachmentMapper.toLibraryResponse(items, total, baseUrl);
   }
 
   @Get(':id/url')
   @UseGuards(OptionalJwtAuthGuard)
-  @ApiOperation({ summary: 'Obtenir une URL présignée pour un média' })
-  @ApiOkResponse({ description: 'URL présignée générée.' })
+  @ApiOperation({
+    summary: "Obtenir l'adresse permanente d'un média",
+    description:
+      "Obsolète : renvoie l'URL /raw du média, qui n'expire jamais (expiresIn vaut toujours null). Référencer directement /media/:id/raw.",
+    deprecated: true,
+  })
+  @ApiOkResponse({ description: 'URL permanente du média.' })
   @ApiBadRequestResponse({
     description: "L'id n'est pas un UUID valide.",
     type: ErrorResponseDto,
@@ -194,13 +196,14 @@ export class MediaController {
   })
   async getUrl(
     @Param('id') id: string,
+    @Req() req: Request,
     @CurrentUser() user?: AuthenticatedUser,
-  ): Promise<ResponseDto<PresignedUrlResponseDto>> {
-    const { url, expiresIn } = await this.mediaService.getPresignedUrl(
-      id,
-      user,
+  ): Promise<ResponseDto<MediaUrlResponseDto>> {
+    const attachment = await this.mediaService.getReadable(id, user);
+    return AttachmentMapper.toUrlResponse(
+      attachment,
+      resolveRequestBaseUrl(req),
     );
-    return AttachmentMapper.toPresignedUrlResponse(url, expiresIn);
   }
 
   @Get([':id/raw', ':id/raw/:filename'])
@@ -243,12 +246,7 @@ export class MediaController {
   ): Promise<void> {
     const { attachment, stat } = await this.mediaService.openRaw(id, user);
 
-    const plan = planStoredFileResponse({
-      requestHeaders: {
-        range: req.get('range'),
-        ifNoneMatch: req.get('if-none-match'),
-        ifRange: req.get('if-range'),
-      },
+    await sendStoredFile(req, res, {
       file: {
         size: stat.size,
         etag: stat.etag,
@@ -262,33 +260,12 @@ export class MediaController {
       frameAncestors: resolveFrameAncestors(
         this.configService.get<string>('FRONTEND_URL'),
       ),
-    });
-
-    const headOnly =
-      plan.status === 304 || plan.status === 416 || req.method === 'HEAD';
-    const source = headOnly
-      ? null
-      : await this.mediaService.openRawStream(attachment, plan.range);
-
-    res.removeHeader('X-Frame-Options');
-    res.status(plan.status).set(plan.headers);
-
-    if (!source) {
-      res.end();
-      return;
-    }
-
-    try {
-      await pipeline(source, res);
-    } catch (error) {
-      const { code, name } = error as { code?: string; name?: string };
-      if (code !== 'ERR_STREAM_PREMATURE_CLOSE') {
+      openStream: (range) => this.mediaService.openRawStream(attachment, range),
+      logStreamFailure: (reason) =>
         this.logger.warn(
-          `Raw media stream failed for attachment ${attachment.id}: ${code ?? name ?? 'unknown'}`,
-        );
-      }
-      res.destroy();
-    }
+          `Raw media stream failed for attachment ${attachment.id}: ${reason}`,
+        ),
+    });
   }
 
   @Delete(':id')

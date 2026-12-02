@@ -1,9 +1,11 @@
 import { randomBytes } from 'node:crypto';
+import type { Readable } from 'node:stream';
 import { Inject, Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { AdminAuditLogService } from '../../admin/services/admin-audit-log.service.js';
 import { UserActivityLogService } from '../../activity/services/user-activity-log.service.js';
 import { PaginatedResponseDto } from '../../common/dto/paginated-response.dto.js';
+import { StorageObjectNotFoundException } from '../../common/exceptions/storage/storage-object-not-found.exception.js';
 import { AvatarNotFoundException } from '../../common/exceptions/users/avatar-not-found.exception.js';
 import { EmailAlreadyExistsException } from '../../common/exceptions/auth/email-already-exists.exception.js';
 import { InsufficientPermissionException } from '../../common/exceptions/insufficient-permission.exception.js';
@@ -23,7 +25,6 @@ import {
   DISPLAY_NAME_MIN_LENGTH,
   EMAIL_REGEX,
   MAX_LIMIT,
-  MEDIA_PRESIGNED_URL_EXPIRY_SECONDS,
   MIN_PASSWORD_LENGTH,
   PASSWORD_COMPLEXITY_REGEX,
 } from '../../common/variables.global.js';
@@ -33,7 +34,10 @@ import type { PageAccessRulesRepository } from '../../permissions/persistence/pa
 import type { SubjectPermissionsRepository } from '../../permissions/persistence/subject-permissions.repository.js';
 import { assertActorCanGrantGroupMembership } from '../../permissions/services/group-grant.util.js';
 import { PermissionsService } from '../../permissions/services/permissions.service.js';
-import type { StorageService } from '../../storage/services/storage.service.js';
+import type {
+  StorageService,
+  StoredObjectStat,
+} from '../../storage/services/storage.service.js';
 import {
   assertActorCoversTarget,
   assertActorIsAdminToActOnAdmin,
@@ -151,18 +155,41 @@ export class UsersService {
     return updated;
   }
 
-  async getAvatarRedirectUrl(id: string): Promise<string> {
+  async openAvatar(id: string): Promise<{
+    stat: StoredObjectStat;
+    mimeType: string;
+    filename: string;
+    extension: string;
+  }> {
     const user = await this.findById(id);
-    if (!user.avatarExtension) {
+    const extension = user.avatarExtension;
+    if (!extension) {
       throw new AvatarNotFoundException();
     }
 
-    const key = UsersService.avatarKey(id, user.avatarExtension);
-    return this.storageService.getPresignedUrl(
-      this.avatarBucket,
-      key,
-      MEDIA_PRESIGNED_URL_EXPIRY_SECONDS,
-    );
+    const stat = await this.storageService
+      .stat(this.avatarBucket, UsersService.avatarKey(id, extension))
+      .catch(rethrowMissingAvatar);
+    return {
+      stat,
+      mimeType: UsersService.avatarMimeType(extension),
+      filename: `avatar.${extension}`,
+      extension,
+    };
+  }
+
+  async openAvatarStream(
+    id: string,
+    extension: string,
+    range?: { start: number; end: number },
+  ): Promise<Readable> {
+    return this.storageService
+      .openStream(
+        this.avatarBucket,
+        UsersService.avatarKey(id, extension),
+        range,
+      )
+      .catch(rethrowMissingAvatar);
   }
 
   async findAllPaginated(
@@ -636,6 +663,14 @@ export class UsersService {
     return `avatars/${id}/avatar.${extension}`;
   }
 
+  private static avatarMimeType(extension: string): string {
+    return (
+      Object.entries(AVATAR_MIME_TO_EXTENSION).find(
+        ([, candidate]) => candidate === extension,
+      )?.[0] ?? 'application/octet-stream'
+    );
+  }
+
   private validateRole(role: User['role']): void {
     if (!USER_ROLES.includes(role)) {
       throw new ValidationException(
@@ -676,4 +711,11 @@ export class UsersService {
       throw new ValidationException(errors.join(', '));
     }
   }
+}
+
+function rethrowMissingAvatar(error: unknown): never {
+  if (error instanceof StorageObjectNotFoundException) {
+    throw new AvatarNotFoundException();
+  }
+  throw error;
 }

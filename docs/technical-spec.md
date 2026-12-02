@@ -93,7 +93,7 @@ Chaque module vit directement sous `src/` (pas de dossier `modules/` intermédia
 | email        | varchar                     | unique            |
 | passwordHash | varchar                     |                   |
 | displayName  | varchar                     |                   |
-| avatarUrl    | varchar nullable            | pointe vers Minio |
+| avatarUrl    | varchar nullable            | pointe vers `/api/users/:id/avatar` (servi par le backend) |
 | role         | enum(admin, member)         | `admin` a accès à tout ; `member` dépend de ses permissions directes et/ou de groupe (voir `UserPermission`/`PageAccessRule` plus bas). Les anciens rôles `editor`/`reader` ont été retirés (EPIC-30), migrés vers des groupes équivalents. |
 | isActive     | boolean, défaut true        | Un compte désactivé ne peut plus se connecter ni rafraîchir sa session |
 | failedLoginAttempts | int                  | reset à 0 sur connexion réussie |
@@ -317,6 +317,7 @@ Toutes les routes `/admin/users` sont accessibles aux administrateurs ou à quic
 | ------- | --------------------------------------- | ------------------- | ------------------------ |
 | GET     | /users/me                              | oui                 | Profil courant, avec `permissions` (globales) et `groups` |
 | PATCH   | /users/me                              | oui                 | Modifier son profil      |
+| GET     | /users/:id/avatar                      | anonyme             | Image servie directement par le backend (`ETag`/304, mêmes en-têtes de sécurité que `/media/:id/raw`), sans redirection ; 404 si l'utilisateur n'a pas d'avatar, 502 si le stockage échoue |
 | GET     | /admin/users                           | admin ou `user.manage` | Liste des utilisateurs — filtres `?search=&role=&groupId=&active=`, pagination ; chaque ligne inclut `groups` et `isActive` |
 | POST    | /admin/users                           | admin ou `user.manage` | Créer un utilisateur — sans `password`, un mot de passe temporaire est généré et renvoyé une seule fois |
 | GET     | /admin/users/:id                       | admin ou `user.manage` | Détail : infos, groupes, permissions directes, dernière connexion, verrouillage |
@@ -391,9 +392,9 @@ Voir aussi `/pages/*path` et `/pages/tree`, qui exposent respectivement `permiss
 
 | Méthode | Route          | Auth             | Description                                                           |
 | ------- | -------------- | ---------------- | ---------------------------------------------------------------------- |
-| POST    | /media/upload  | `media.upload`   | Upload vers Minio ; 413 au-delà de 20 Mo, refusé pendant la réception |
+| POST    | /media/upload  | `media.upload`   | Upload vers le stockage ; réponse avec l'URL `/raw` permanente ; 413 au-delà de 20 Mo, refusé pendant la réception |
 | POST    | /media         | selon visibilité | Corps `{ pageId }` : médias d'une page. Corps sans `pageId` : médiathèque globale, filtrable (search/type) et paginée (page/limit), authentifié |
-| GET     | /media/:id/url | selon visibilité | URL présignée. Média sans page (téléversé hors d'une page) : son auteur et les admins seulement, 404 sinon (idem `/media/:id/raw` et l'export) |
+| GET     | /media/:id/url | selon visibilité | Obsolète : renvoie `{ url: <URL /raw>, expiresIn: null }`, jamais d'URL présignée. Média sans page (téléversé hors d'une page) : son auteur et les admins seulement, 404 sinon (idem `/media/:id/raw` et l'export) |
 | GET     | /media/:id/raw, /media/:id/raw/:filename | selon visibilité | Fichier servi directement par le backend, sans redirection (le segment `filename` est ignoré). Anonyme accepté sur une page publique, 403 sur une page privée non lisible, 404 si le média n'existe pas, n'a pas de page (hors auteur/admin) ou manque dans le stockage, 502 `{ "error": "Storage unavailable" }` si le stockage échoue. `Range` → 206/416, `If-None-Match` → 304 (après le contrôle d'accès), `ETag`, `Last-Modified`, `Cache-Control: private, max-age=300`. `Content-Disposition` inline pour png/jpeg/gif/webp/pdf, attachment sinon ; `nosniff`, CSP restrictive (`sandbox` sauf PDF), `Cross-Origin-Resource-Policy: same-site`, pas de `X-Frame-Options` |
 | DELETE  | /media/:id     | `media.delete`   | Supprimer. 409 si la version courante d'une page, corbeille comprise, contient `/media/<id>/raw` (ou l'UUID de la clé objet pour les anciennes URLs présignées) ; le message ne nomme que les pages lisibles par l'appelant et compte les autres |
 

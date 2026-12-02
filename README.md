@@ -27,7 +27,7 @@
 - **Real-time collaboration** — live updates of the page tree and comments, plus automatic merging when two people edit the same page.
 - **Permissions that scale** — `admin` / `member` roles, groups, global permissions (`user.manage`, `media.upload`…) and per-page access rules that can cover a whole subtree, with exclusions. Pages are public or private.
 - **Search** — full-text search across titles and content, filtered by what each reader is allowed to see.
-- **Media library** — images and files stored in any S3-compatible object storage, served through short-lived presigned URLs, with in-page PDF previews.
+- **Media library** — images and files stored in any S3-compatible object storage, streamed by the backend through permanent wiki URLs (`/api/media/<id>/raw`) with page permission checks, with in-page PDF previews.
 - **Comments and tags** on every page.
 - **MCP server** — let Claude or any MCP-compatible assistant search, read and edit the wiki with the permissions of the user it acts for, via API keys or OAuth 2.0.
 - **Link previews** — rich Open Graph and Discord cards for public pages.
@@ -94,8 +94,8 @@ There are three `.env` files, each with a commented `.env.example` next to it.
 | `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` | MariaDB 11 connection. |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Token signing secrets: at least 32 characters each, different from each other. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_DISPLAY_NAME` | First admin account, created only while the database has no admin. Never modified afterwards: change the password from the app. |
-| `MINIO_ENDPOINT`, `MINIO_PORT`, `MINIO_USE_SSL`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET` | S3-compatible storage used for media. The bucket is created on start if missing. |
-| `MINIO_PUBLIC_ENDPOINT`, `MINIO_PUBLIC_PORT`, `MINIO_PUBLIC_USE_SSL` | Optional public host used to sign media URLs when `MINIO_ENDPOINT` is only reachable inside Docker. |
+| `MINIO_ENDPOINT`, `MINIO_PORT`, `MINIO_USE_SSL`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET` | S3-compatible storage used for media. The bucket is created on start if missing. Only the backend needs to reach it (e.g. the Docker service name): media and avatars are streamed by the backend. |
+
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Optional Cloudflare Turnstile keys. |
 | `UPDATE_CHECK` | Set to `false` to stop checking GitHub for new releases (see [Updating](#updating)). |
 

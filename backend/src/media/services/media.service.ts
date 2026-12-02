@@ -21,7 +21,6 @@ import {
   DEFAULT_PAGE,
   MAX_ATTACHMENT_SIZE_BYTES,
   MAX_LIMIT,
-  MEDIA_PRESIGNED_URL_EXPIRY_SECONDS,
   MEDIA_RAW_URL_PATTERN,
   UUID_REGEX,
 } from '../../common/variables.global.js';
@@ -65,7 +64,7 @@ export class MediaService {
     file: UploadedMediaFile | undefined,
     dto: UploadMediaDto,
     uploadedById: string,
-  ): Promise<{ attachment: Attachment; url: string }> {
+  ): Promise<Attachment> {
     if (!file) {
       throw new ValidationException('No file provided');
     }
@@ -91,12 +90,6 @@ export class MediaService {
       uploadedById,
     });
 
-    const url = await this.storageService.getPresignedUrl(
-      this.bucket,
-      minioKey,
-      MEDIA_PRESIGNED_URL_EXPIRY_SECONDS,
-    );
-
     void this.userActivityLogService.record({
       userId: uploadedById,
       action: 'media.uploaded',
@@ -105,7 +98,7 @@ export class MediaService {
       metadata: { filename: file.originalname, pageId },
     });
 
-    return { attachment, url };
+    return attachment;
   }
 
   async storeImportedFile(file: {
@@ -139,35 +132,20 @@ export class MediaService {
   async findAllByPage(
     pageId: string | undefined,
     currentUser?: AuthenticatedUser,
-  ): Promise<{ attachment: Attachment; url: string }[]> {
+  ): Promise<Attachment[]> {
     if (!pageId || !UUID_REGEX.test(pageId)) {
       throw new ValidationException('pageId must be a UUID');
     }
 
     await this.pagesService.getByIdOrFail(pageId, currentUser);
 
-    const attachments =
-      await this.attachmentsRepository.findAllByPageId(pageId);
-
-    return Promise.all(
-      attachments.map(async (attachment) => ({
-        attachment,
-        url: await this.storageService.getPresignedUrl(
-          this.bucket,
-          attachment.minioKey,
-          MEDIA_PRESIGNED_URL_EXPIRY_SECONDS,
-        ),
-      })),
-    );
+    return this.attachmentsRepository.findAllByPageId(pageId);
   }
 
   async findLibrary(
     query: ListMediaDto,
     currentUser?: AuthenticatedUser,
-  ): Promise<{
-    items: { attachment: Attachment; url: string }[];
-    total: number;
-  }> {
+  ): Promise<{ items: Attachment[]; total: number }> {
     if (!currentUser) {
       throw new UnauthorizedException();
     }
@@ -181,32 +159,19 @@ export class MediaService {
     const readablePageIds =
       await this.permissionsService.getReadablePageIds(user);
 
-    const { items, total } = await this.attachmentsRepository.findLibrary({
+    return this.attachmentsRepository.findLibrary({
       search: query.search?.trim() || undefined,
       type,
       page,
       limit,
       readablePageIds,
     });
-
-    const withUrls = await Promise.all(
-      items.map(async (attachment) => ({
-        attachment,
-        url: await this.storageService.getPresignedUrl(
-          this.bucket,
-          attachment.minioKey,
-          MEDIA_PRESIGNED_URL_EXPIRY_SECONDS,
-        ),
-      })),
-    );
-
-    return { items: withUrls, total };
   }
 
-  async getPresignedUrl(
+  async getReadable(
     id: string,
     currentUser?: AuthenticatedUser,
-  ): Promise<{ url: string; expiresIn: number }> {
+  ): Promise<Attachment> {
     if (!UUID_REGEX.test(id)) {
       throw new ValidationException('id must be a UUID');
     }
@@ -217,30 +182,14 @@ export class MediaService {
     }
 
     await this.assertReadable(attachment, currentUser);
-
-    const url = await this.storageService.getPresignedUrl(
-      this.bucket,
-      attachment.minioKey,
-      MEDIA_PRESIGNED_URL_EXPIRY_SECONDS,
-    );
-
-    return { url, expiresIn: MEDIA_PRESIGNED_URL_EXPIRY_SECONDS };
+    return attachment;
   }
 
   async openRaw(
     id: string,
     currentUser?: AuthenticatedUser,
   ): Promise<{ attachment: Attachment; stat: StoredObjectStat }> {
-    if (!UUID_REGEX.test(id)) {
-      throw new ValidationException('id must be a UUID');
-    }
-
-    const attachment = await this.attachmentsRepository.findById(id);
-    if (!attachment) {
-      throw new AttachmentNotFoundException();
-    }
-
-    await this.assertReadable(attachment, currentUser);
+    const attachment = await this.getReadable(id, currentUser);
 
     const stat = await this.storageService
       .stat(this.bucket, attachment.minioKey)

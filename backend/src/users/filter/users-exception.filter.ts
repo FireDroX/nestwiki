@@ -40,6 +40,8 @@ export class UsersExceptionFilter implements ExceptionFilter {
         return { statusCode: HttpStatus.FORBIDDEN, error: exception.message };
       case 'ValidationException':
         return { statusCode: HttpStatus.BAD_REQUEST, error: exception.message };
+      case 'StorageUnavailableException':
+        return { statusCode: HttpStatus.BAD_GATEWAY, error: exception.message };
       default:
         return null;
     }

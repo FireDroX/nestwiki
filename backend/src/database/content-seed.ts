@@ -404,7 +404,7 @@ Deux versions du \`docker-compose\` sont disponibles :
 
 <div class="callout callout-warning">
   <span class="callout-icon">⚠️</span>
-  <span><strong>Images/médias affichés dans les pages.</strong> <code>MINIO_ENDPOINT</code> sert au backend pour parler à Minio en interne (ex. le nom du service Docker, injoignable depuis un navigateur) — si les images n'apparaissent pas côté client, c'est qu'il manque <code>MINIO_PUBLIC_ENDPOINT</code> (+ <code>MINIO_PUBLIC_PORT</code>/<code>MINIO_PUBLIC_USE_SSL</code>) dans <code>backend/.env</code>, pointant vers un hôte Minio joignable publiquement (ex. tunnel Cloudflare dédié) : c'est cette valeur, et seulement elle, qui sert à signer les URLs présignées données au navigateur. Sans elle, <code>getPresignedUrl</code> retombe sur <code>MINIO_ENDPOINT</code>, ce qui casse toute image en prod si celui-ci n'est pas un hôte public.</span>
+  <span><strong>Images/médias affichés dans les pages.</strong> Images, PDF et avatars sont servis par le backend lui-même (<code>/api/media/&lt;id&gt;/raw</code>, <code>/api/users/&lt;id&gt;/avatar</code>) après contrôle des droits : <code>MINIO_ENDPOINT</code> n'a besoin d'être joignable que depuis le backend (ex. le nom du service Docker), aucun hôte de stockage public ni tunnel dédié n'est requis.</span>
 </div>
 
 <div class="callout">
@@ -617,7 +617,7 @@ Chaque clé porte un ou plusieurs scopes, qui déterminent les tools visibles et
 <tr><td><span class="scope-badge">tags:write</span></td><td>Créer des tags, (dé)taguer une page</td></tr>
 <tr><td><span class="scope-badge">users:read</span></td><td>Lister les utilisateurs</td></tr>
 <tr><td><span class="scope-badge">users:write</span></td><td>Créer un utilisateur, modifier son rôle</td></tr>
-<tr><td><span class="scope-badge">media:read</span></td><td>Obtenir l'adresse d'un média (permanente et présignée)</td></tr>
+<tr><td><span class="scope-badge">media:read</span></td><td>Obtenir l'adresse permanente d'un média</td></tr>
 <tr><td><span class="scope-badge">media:write</span></td><td>Uploader une image</td></tr>
 <tr><td><span class="scope-badge">search:read</span></td><td>Rechercher (<code>pages:read</code> suffit aussi)</td></tr>
 </tbody>
@@ -699,7 +699,7 @@ Ce même guide est envoyé dans les instructions du serveur à la connexion : la
 | Tool | Rôle |
 | --- | --- |
 | \`wiki_upload_image\` | Uploader une image (transmise en base64) sur une page ; renvoie \`embedUrl\`, l'adresse permanente à écrire dans le contenu |
-| \`wiki_get_media_url\` | Obtenir l'adresse d'un média existant : \`embedUrl\` (permanente, pour le contenu des pages) et \`url\` (présignée, temporaire, pour télécharger) |
+| \`wiki_get_media_url\` | Obtenir l'adresse d'un média existant : \`embedUrl\` et \`url\`, la même adresse permanente (pour une page privée, elle demande une session) |
 
 **Recherche** (\`search:read\` ou \`pages:read\`)
 
