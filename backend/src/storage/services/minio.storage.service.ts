@@ -11,13 +11,6 @@ export class MinioStorageService implements StorageService, OnModuleInit {
 
   constructor(
     @Inject('MinioInternalClient') private readonly client: Client,
-    // MINIO_ENDPOINT (this.client) is the address the backend uses to
-    // reach Minio server-to-server (the Docker service name in
-    // production) — not reachable from a browser, so it can't be
-    // embedded in a presigned URL handed to a client. presignClient
-    // signs against MINIO_PUBLIC_ENDPOINT instead (falls back to the
-    // internal client, same instance, when unset — see storage.module.ts).
-    @Inject('MinioPresignClient') private readonly presignClient: Client,
     @Inject('StorageBuckets') private readonly buckets: string[],
   ) {}
 
@@ -53,14 +46,6 @@ export class MinioStorageService implements StorageService, OnModuleInit {
     }
 
     return Buffer.concat(chunks);
-  }
-
-  async getPresignedUrl(
-    bucket: string,
-    key: string,
-    expiresInSeconds: number,
-  ): Promise<string> {
-    return this.presignClient.presignedGetObject(bucket, key, expiresInSeconds);
   }
 
   async delete(bucket: string, key: string): Promise<void> {

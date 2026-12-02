@@ -1,7 +1,7 @@
 {
   "name": "frontend",
   "private": true,
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "NestWiki web client: React + TypeScript + Vite single-page app.",
   "keywords": [
     "wiki",

@@ -24,11 +24,7 @@ describe('MinioStorageService raw reads', () => {
       getObject: vi.fn(),
       getPartialObject: vi.fn(),
     };
-    service = new MinioStorageService(
-      client as unknown as Client,
-      {} as Client,
-      ['bucket'],
-    );
+    service = new MinioStorageService(client as unknown as Client, ['bucket']);
     logError = vi.fn();
     Object.assign(service, { logger: { error: logError } });
   });

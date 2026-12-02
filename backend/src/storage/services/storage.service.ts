@@ -20,11 +20,6 @@ export interface StorageService {
     key: string,
     range?: { start: number; end: number },
   ): Promise<Readable>;
-  getPresignedUrl(
-    bucket: string,
-    key: string,
-    expiresInSeconds: number,
-  ): Promise<string>;
   delete(bucket: string, key: string): Promise<void>;
   exists(bucket: string, key: string): Promise<boolean>;
 }

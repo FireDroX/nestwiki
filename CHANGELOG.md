@@ -2,6 +2,13 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.6.3 — 2026-12-02
+
+- ⚠️ Les variables `MINIO_PUBLIC_ENDPOINT`, `MINIO_PUBLIC_PORT` et `MINIO_PUBLIC_USE_SSL` n'existent plus : à retirer de `backend/.env`. Le stockage n'a plus besoin d'être joignable depuis Internet, l'hôte public ou le tunnel dédié qui lui était réservé peut être supprimé ; seul le backend doit pouvoir l'atteindre.
+- Sécurité : plus aucune adresse signée du stockage n'est donnée au navigateur ni aux outils connectés. Envoi de fichier, liste des médias d'une page, médiathèque et photos de profil passent toutes par des adresses permanentes du wiki (`/api/media/<id>/raw`, `/api/users/<id>/avatar`), avec contrôle des droits.
+- ⚠️ `wiki_get_media_url` renvoie maintenant une adresse permanente du wiki, identique à `embedUrl` : elle n'expire plus, mais pour une page privée elle demande une session. Pour un PDF, l'adresse se termine par le nom du fichier.
+- Les photos de profil sont servies directement par le wiki, sans redirection.
+
 ## 1.6.2 — 2026-12-02
 
 - Les PDF insérés depuis l'éditeur, la médiathèque, l'assistant IA ou un import s'affichent de nouveau dans le lecteur intégré, y compris dans les pages existantes : auparavant ils apparaissaient comme un simple lien.

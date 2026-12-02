@@ -1,5 +1,9 @@
 import { Readable } from 'node:stream';
-import { Logger, type INestApplication } from '@nestjs/common';
+import {
+  Logger,
+  type ExecutionContext,
+  type INestApplication,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -9,6 +13,7 @@ import { PageAccessForbiddenException } from '../common/exceptions/pages/page-ac
 import { AttachmentNotFoundException } from '../common/exceptions/media/attachment-not-found.exception.js';
 import { StorageUnavailableException } from '../common/exceptions/storage/storage-unavailable.exception.js';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
+import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard.js';
 import { PermissionsGuard } from '../common/guards/permissions.guard.js';
 import { MAX_ATTACHMENT_SIZE_BYTES } from '../common/variables.global.js';
 import { MediaController } from './media.controller.js';
@@ -16,22 +21,49 @@ import { MediaService } from './services/media.service.js';
 
 type HttpServer = Parameters<typeof request>[0];
 
+const signedInGuard = {
+  canActivate: (context: ExecutionContext) => {
+    context.switchToHttp().getRequest<{ user: unknown }>().user = {
+      id: 'user-1',
+      email: 'user@example.com',
+      role: 'member',
+    };
+    return true;
+  },
+};
+
+const dataOf = <T>(response: { body: unknown }): T =>
+  (response.body as { data: T }).data;
+
 describe('MediaController', () => {
   let app: INestApplication;
   const uploadFile = vi.fn();
   const openRaw = vi.fn();
   const openRawStream = vi.fn();
+  const findAllByPage = vi.fn();
+  const findLibrary = vi.fn();
+  const getReadable = vi.fn();
 
   beforeEach(async () => {
     uploadFile.mockReset();
     openRaw.mockReset();
     openRawStream.mockReset();
+    findAllByPage.mockReset();
+    findLibrary.mockReset();
+    getReadable.mockReset();
     const moduleRef = await Test.createTestingModule({
       controllers: [MediaController],
       providers: [
         {
           provide: MediaService,
-          useValue: { uploadFile, openRaw, openRawStream },
+          useValue: {
+            uploadFile,
+            openRaw,
+            openRawStream,
+            findAllByPage,
+            findLibrary,
+            getReadable,
+          },
         },
         {
           provide: ConfigService,
@@ -40,7 +72,9 @@ describe('MediaController', () => {
       ],
     })
       .overrideGuard(JwtAuthGuard)
-      .useValue({ canActivate: () => true })
+      .useValue(signedInGuard)
+      .overrideGuard(OptionalJwtAuthGuard)
+      .useValue(signedInGuard)
       .overrideGuard(AnonymousFallbackJwtAuthGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(PermissionsGuard)
@@ -71,6 +105,83 @@ describe('MediaController', () => {
 
     expect(response.status).toBe(400);
     expect(uploadFile).not.toHaveBeenCalled();
+  });
+
+  describe('responses never carry a signed storage URL', () => {
+    const id = '00000000-0000-4000-8000-000000000001';
+    const png = {
+      id,
+      filename: 'a.png',
+      mimeType: 'image/png',
+      size: 3,
+      pageId: null,
+    };
+    const pdf = {
+      ...png,
+      filename: 'my doc.pdf',
+      mimeType: 'application/pdf',
+    };
+    const post = (path: string) =>
+      request(app.getHttpServer() as HttpServer)
+        .post(path)
+        .set('Host', 'wiki.test');
+
+    it('returns the permanent raw URL after an upload', async () => {
+      uploadFile.mockResolvedValue(png);
+
+      const response = await post('/media/upload').attach(
+        'file',
+        Buffer.from([1]),
+        'a.png',
+      );
+
+      expect(response.status).toBe(201);
+      expect(dataOf<{ url: string }>(response).url).toBe(
+        `http://wiki.test/api/media/${id}/raw`,
+      );
+      expect(JSON.stringify(response.body)).not.toContain('X-Amz-');
+    });
+
+    it('returns raw URLs when listing the media of a page', async () => {
+      findAllByPage.mockResolvedValue([png, pdf]);
+
+      const response = await post('/media')
+        .set('X-Forwarded-Proto', 'https')
+        .send({ pageId: 'p1' });
+
+      expect(dataOf<{ url: string }[]>(response)[0].url).toBe(
+        `https://wiki.test/api/media/${id}/raw`,
+      );
+      expect(dataOf<{ url: string }[]>(response)[1].url).toBe(
+        `https://wiki.test/api/media/${id}/raw/my%20doc.pdf`,
+      );
+      expect(JSON.stringify(response.body)).not.toContain('X-Amz-');
+    });
+
+    it('returns raw URLs in the media library', async () => {
+      findLibrary.mockResolvedValue({ items: [png], total: 1 });
+
+      const response = await post('/media').send({});
+
+      expect(dataOf<{ items: { url: string }[] }>(response).items[0].url).toBe(
+        `http://wiki.test/api/media/${id}/raw`,
+      );
+      expect(JSON.stringify(response.body)).not.toContain('X-Amz-');
+    });
+
+    it('returns the raw URL without expiry on /:id/url', async () => {
+      getReadable.mockResolvedValue(pdf);
+
+      const response = await request(app.getHttpServer() as HttpServer)
+        .get(`/media/${id}/url`)
+        .set('Host', 'wiki.test');
+
+      expect(dataOf(response)).toEqual({
+        url: `http://wiki.test/api/media/${id}/raw/my%20doc.pdf`,
+        expiresIn: null,
+      });
+      expect(JSON.stringify(response.body)).not.toContain('X-Amz-');
+    });
   });
 
   describe('GET /media/:id/raw', () => {

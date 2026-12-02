@@ -32,7 +32,7 @@ import {
 } from '#components/ui/select'
 import { MediaLibraryUploadTab } from '#components/PageEditor/MediaLibraryUploadTab'
 import { PdfPreview } from '#components/PdfPreview'
-import { deleteMedia, listMediaLibrary, mediaInsertUrl, type AttachmentDto } from '#api/media'
+import { deleteMedia, listMediaLibrary, mediaInsertUrl, mediaRawUrl, type AttachmentDto } from '#api/media'
 import { useDebouncedValue } from '#hooks/useDebouncedValue'
 import { extractErrorMessage } from '#lib/api-errors'
 
@@ -164,9 +164,9 @@ export function MediaLibraryPicker({ pageId, canUpload, canDelete, onInsert }: M
                   >
                     <span className="flex aspect-square items-center justify-center bg-muted">
                       {item.mimeType.startsWith('image/') ? (
-                        <img src={item.url} alt={item.filename} className="h-full w-full object-cover" />
+                        <img src={mediaRawUrl(item.id)} alt={item.filename} className="h-full w-full object-cover" />
                       ) : item.mimeType === 'application/pdf' ? (
-                        <PdfPreview url={item.url} filename={item.filename} className="h-full w-full" />
+                        <PdfPreview url={mediaRawUrl(item.id)} filename={item.filename} className="h-full w-full" />
                       ) : (
                         <Paperclip className="size-8 text-muted-foreground" />
                       )}

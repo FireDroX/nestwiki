@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { mediaRawUrl } from '../../common/utils/media-raw-url.util.js';
 import { ValidationException } from '../../common/exceptions/validation.exception.js';
 import {
   MediaService,
@@ -19,10 +20,6 @@ import {
 const MEDIA_READ_SCOPE = 'media:read';
 const MEDIA_WRITE_SCOPE = 'media:write';
 const BASE64_REGEX = /^[A-Za-z0-9+/]+={0,2}$/;
-
-function toEmbedUrl(publicBaseUrl: string, attachmentId: string): string {
-  return `${publicBaseUrl}/api/media/${attachmentId}/raw`;
-}
 
 function decodeBase64OrThrow(content: string): Buffer {
   if (!content || !BASE64_REGEX.test(content)) {
@@ -60,7 +57,7 @@ export function buildMediaTools(
           buffer,
         };
 
-        const { attachment } = await mediaService.uploadFile(
+        const attachment = await mediaService.uploadFile(
           file,
           { pageId: input.pageId },
           ctx.userId,
@@ -68,7 +65,7 @@ export function buildMediaTools(
 
         return {
           id: attachment.id,
-          embedUrl: toEmbedUrl(ctx.publicBaseUrl, attachment.id),
+          embedUrl: mediaRawUrl(ctx.publicBaseUrl, attachment),
           filename: attachment.filename,
         };
       },
@@ -76,21 +73,19 @@ export function buildMediaTools(
     defineMcpTool({
       name: 'wiki_get_media_url',
       description:
-        "Obtenir l'adresse d'un média : embedUrl (permanente, à écrire dans le contenu d'une page) et url (présignée, temporaire, pour télécharger le fichier ; ne jamais l'écrire dans une page)",
+        "Obtenir l'adresse d'un média. url et embedUrl sont la même adresse permanente du wiki, à écrire dans le contenu d'une page. Elle s'authentifie par la session du navigateur : un client qui la télécharge directement obtient le fichier pour une page publique, mais un refus (403) pour une page privée.",
       inputSchema: { attachmentId: z.string() },
       requiredScopes: [MEDIA_READ_SCOPE],
       handler: async (input, ctx) => {
         const user = toAuthenticatedUser(
           await resolveMcpUser(usersService, ctx),
         );
-        const presigned = await mediaService.getPresignedUrl(
+        const attachment = await mediaService.getReadable(
           input.attachmentId,
           user,
         );
-        return {
-          ...presigned,
-          embedUrl: toEmbedUrl(ctx.publicBaseUrl, input.attachmentId),
-        };
+        const embedUrl = mediaRawUrl(ctx.publicBaseUrl, attachment);
+        return { url: embedUrl, expiresIn: null, embedUrl };
       },
     }),
   ];

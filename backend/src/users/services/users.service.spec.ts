@@ -14,6 +14,7 @@ import type { GroupsRepository } from '../../permissions/persistence/groups.repo
 import type { PageAccessRulesRepository } from '../../permissions/persistence/page-access-rules.repository.js';
 import type { SubjectPermissionsRepository } from '../../permissions/persistence/subject-permissions.repository.js';
 import { PermissionsService } from '../../permissions/services/permissions.service.js';
+import { StorageObjectNotFoundException } from '../../common/exceptions/storage/storage-object-not-found.exception.js';
 import type { StorageService } from '../../storage/services/storage.service.js';
 import { CreateAdminUserDto } from '../dto/in/create-admin-user.dto.js';
 import { UpdateProfileDto } from '../dto/in/update-profile.dto.js';
@@ -107,9 +108,6 @@ describe('UsersService', () => {
     storageService = {
       upload: vi.fn().mockResolvedValue(undefined),
       download: vi.fn(),
-      getPresignedUrl: vi
-        .fn()
-        .mockResolvedValue('https://storage.example/signed'),
       delete: vi.fn().mockResolvedValue(undefined),
       exists: vi.fn(),
       stat: vi.fn(),
@@ -336,20 +334,27 @@ describe('UsersService', () => {
     });
   });
 
-  describe('getAvatarRedirectUrl', () => {
-    it('returns a fresh presigned URL for the stored avatar extension', async () => {
+  describe('openAvatar', () => {
+    const stat = { size: 10, etag: 'abc', lastModified: new Date(0) };
+
+    it('stats the stored avatar and derives its mime type from the extension', async () => {
       userRepository.findById.mockResolvedValue(
-        buildUser({ avatarExtension: 'png' }),
+        buildUser({ avatarExtension: 'jpg' }),
       );
+      storageService.stat.mockResolvedValue(stat);
 
-      const url = await service.getAvatarRedirectUrl('user-1');
+      const result = await service.openAvatar('user-1');
 
-      expect(storageService.getPresignedUrl).toHaveBeenCalledWith(
+      expect(storageService.stat).toHaveBeenCalledWith(
         'test-bucket',
-        'avatars/user-1/avatar.png',
-        expect.any(Number),
+        'avatars/user-1/avatar.jpg',
       );
-      expect(url).toBe('https://storage.example/signed');
+      expect(result).toMatchObject({
+        stat,
+        mimeType: 'image/jpeg',
+        filename: 'avatar.jpg',
+        extension: 'jpg',
+      });
     });
 
     it('throws AvatarNotFoundException when the user has no avatar', async () => {
@@ -357,9 +362,23 @@ describe('UsersService', () => {
         buildUser({ avatarExtension: null }),
       );
 
-      await expect(
-        service.getAvatarRedirectUrl('user-1'),
-      ).rejects.toBeInstanceOf(AvatarNotFoundException);
+      await expect(service.openAvatar('user-1')).rejects.toBeInstanceOf(
+        AvatarNotFoundException,
+      );
+      expect(storageService.stat).not.toHaveBeenCalled();
+    });
+
+    it('throws AvatarNotFoundException when the stored object is missing', async () => {
+      userRepository.findById.mockResolvedValue(
+        buildUser({ avatarExtension: 'png' }),
+      );
+      storageService.stat.mockRejectedValue(
+        new StorageObjectNotFoundException(),
+      );
+
+      await expect(service.openAvatar('user-1')).rejects.toBeInstanceOf(
+        AvatarNotFoundException,
+      );
     });
   });
 
