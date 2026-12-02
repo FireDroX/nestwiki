@@ -2,6 +2,10 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.6.2 — 2026-12-02
+
+- Les PDF insérés depuis l'éditeur, la médiathèque, l'assistant IA ou un import s'affichent de nouveau dans le lecteur intégré, y compris dans les pages existantes : auparavant ils apparaissaient comme un simple lien.
+
 ## 1.6.1 — 2026-12-01
 
 - Sécurité : les images, PDF et fichiers joints sont désormais servis directement par le wiki, sans redirection vers le stockage ; un fichier envoyé ne peut plus exécuter de script dans le navigateur, et les fichiers non affichables sont toujours proposés en téléchargement.
