@@ -17,3 +17,4 @@ overrides:
   '@nestjs/mau>undici': 6.29.1
   'readdir-glob>minimatch': 11.0.9
   '@ts-morph/common>minimatch': 11.0.9
+  'engine.io-client>ws': 8.23.1
