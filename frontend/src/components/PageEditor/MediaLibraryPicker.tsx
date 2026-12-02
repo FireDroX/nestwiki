@@ -32,7 +32,7 @@ import {
 } from '#components/ui/select'
 import { MediaLibraryUploadTab } from '#components/PageEditor/MediaLibraryUploadTab'
 import { PdfPreview } from '#components/PdfPreview'
-import { deleteMedia, listMediaLibrary, mediaInsertUrl,type AttachmentDto } from '#api/media'
+import { deleteMedia, listMediaLibrary, mediaInsertUrl, type AttachmentDto } from '#api/media'
 import { useDebouncedValue } from '#hooks/useDebouncedValue'
 import { extractErrorMessage } from '#lib/api-errors'
 
