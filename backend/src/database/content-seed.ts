@@ -904,6 +904,10 @@ Pour pointer vers une autre page du wiki, écrivez son chemin complet depuis la 
 
 Un lien vers une page introuvable (jamais créée, déplacée ou mise à la corbeille) est **souligné en pointillés rouges**, avec l'infobulle « Page introuvable » ; il reste cliquable. Voir [Rétroliens et liens cassés](/pages/documentation/retroliens-liens-casses) pour le détail.
 
+## Fichiers PDF
+
+Un lien vers un fichier \`.pdf\` est affiché comme un lecteur PDF intégré : \`[rapport.pdf](https://exemple.fr/rapport.pdf)\`. Il en va de même pour un fichier du wiki (\`/api/media/<id>/raw\`) dont le texte du lien se termine par \`.pdf\`. Un PDF envoyé depuis l'éditeur ou choisi dans la médiathèque porte déjà son nom dans l'adresse : le lecteur reste affiché même si vous changez le texte du lien.
+
 ## Ancres et sommaire
 
 <span class="mode-badge pages-only">Pages uniquement</span>

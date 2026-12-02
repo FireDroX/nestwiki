@@ -47,3 +47,17 @@ export async function deleteMedia(id: string): Promise<void> {
 export function mediaRawUrl(id: string): string {
   return `${import.meta.env.VITE_API_URL}/media/${id}/raw`
 }
+
+function encodeMediaFilename(filename: string): string {
+  return encodeURIComponent(filename).replace(/\(/g, '%28').replace(/\)/g, '%29')
+}
+
+export function mediaRawFileUrl(id: string, filename: string): string {
+  return `${mediaRawUrl(id)}/${encodeMediaFilename(filename)}`
+}
+
+export function mediaInsertUrl(attachment: Pick<AttachmentDto, 'id' | 'filename' | 'mimeType'>): string {
+  return attachment.mimeType === 'application/pdf'
+    ? mediaRawFileUrl(attachment.id, attachment.filename)
+    : mediaRawUrl(attachment.id)
+}

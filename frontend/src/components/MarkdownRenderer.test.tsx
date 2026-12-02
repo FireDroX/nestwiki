@@ -24,6 +24,26 @@ describe('MarkdownRenderer', () => {
     })
   })
 
+  describe('pdf links', () => {
+    const raw = 'https://wiki.example/api/media/123e4567-e89b-12d3-a456-426614174000/raw'
+
+    it('renders a bare raw link with a .pdf text as a viewer', () => {
+      const { container } = render(<MarkdownRenderer content={`[rapport.pdf](${raw})`} />)
+      expect(container.querySelector('iframe')?.getAttribute('src')).toBe(`${raw}#toolbar=0&page=1`)
+    })
+
+    it('renders a bare raw link with another text as a link', () => {
+      const { container } = render(<MarkdownRenderer content={`[le rapport](${raw})`} />)
+      expect(container.querySelector('iframe')).toBeNull()
+      expect(container.querySelector('a')).not.toBeNull()
+    })
+
+    it('renders a named raw link as a viewer whatever the text', () => {
+      const { container } = render(<MarkdownRenderer content={`[le rapport](${raw}/rapport.pdf)`} />)
+      expect(container.querySelector('iframe')).not.toBeNull()
+    })
+  })
+
   describe('full mode', () => {
     it('keeps an unknown custom tag', () => {
       const { container } = render(

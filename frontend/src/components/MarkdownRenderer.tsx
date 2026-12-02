@@ -17,15 +17,20 @@ import { PdfPreview } from '#components/PdfPreview'
 import { CALLOUT_TAG_NAME, rehypeCallouts } from '#lib/markdown-callouts'
 import { rehypeHeadingIds, rehypePrefixAnchors } from '#lib/markdown-headings'
 import { MERMAID_TAG_NAME, rehypeMermaid } from '#lib/markdown-mermaid'
+import { isPdfLink } from '#lib/markdown-pdf'
 import { rehypeHardenFullMode } from '#lib/markdown-sanitize'
 import { rehypeScopeStyles } from '#lib/markdown-css-scope'
 import { pickSourceLineProps, rehypeSourceLines } from '#lib/markdown-source-lines'
 import { cn } from '#lib/utils'
 import { toLinkedPagePath } from '#utils/page-link'
 
-function isPdfUrl(href: string): boolean {
-  const withoutQuery = href.split(/[?#]/)[0]
-  return withoutQuery.toLowerCase().endsWith('.pdf')
+function lastPathSegment(href: string): string {
+  const segment = href.split(/[?#]/)[0].split('/').pop() ?? ''
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
 }
 
 function toPlainText(node: ReactNode): string {
@@ -66,8 +71,9 @@ const BrokenLinksContext = createContext(NO_BROKEN_LINKS)
 function MarkdownLink({ href, children, className, node: _node, ...rest }: ComponentProps<'a'> & { node?: unknown }) {
   const { t } = useTranslation()
   const brokenLinks = useContext(BrokenLinksContext)
-  if (href && isPdfUrl(href)) {
-    const filename = toPlainText(children) || href.split('/').pop() || href
+  const text = toPlainText(children)
+  if (href && isPdfLink(href, text)) {
+    const filename = text || lastPathSegment(href) || href
     return <PdfPreview url={href} filename={filename} interactive className="my-2 h-[28rem] max-w-2xl" />
   }
   const linkedPath = href && brokenLinks.size > 0 ? toLinkedPagePath(href, window.location.origin) : null

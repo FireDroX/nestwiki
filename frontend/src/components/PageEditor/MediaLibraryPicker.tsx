@@ -32,7 +32,7 @@ import {
 } from '#components/ui/select'
 import { MediaLibraryUploadTab } from '#components/PageEditor/MediaLibraryUploadTab'
 import { PdfPreview } from '#components/PdfPreview'
-import { deleteMedia, listMediaLibrary, mediaRawUrl, type AttachmentDto } from '#api/media'
+import { deleteMedia, listMediaLibrary, mediaInsertUrl, type AttachmentDto } from '#api/media'
 import { useDebouncedValue } from '#hooks/useDebouncedValue'
 import { extractErrorMessage } from '#lib/api-errors'
 
@@ -40,7 +40,7 @@ const PAGE_SIZE = 24
 const SEARCH_DEBOUNCE_MS = 300
 
 function toMarkdown(item: AttachmentDto): string {
-  const url = mediaRawUrl(item.id)
+  const url = mediaInsertUrl(item)
   return item.mimeType.startsWith('image/') ? `![${item.filename}](${url})` : `[${item.filename}](${url})`
 }
 
