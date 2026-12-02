@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AvatarNotFoundException } from '../common/exceptions/users/avatar-not-found.exception.js';
+import { StorageUnavailableException } from '../common/exceptions/storage/storage-unavailable.exception.js';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 import { AVATAR_MAX_SIZE_BYTES } from '../common/variables.global.js';
 import { UsersService } from './services/users.service.js';
@@ -97,6 +98,32 @@ describe('UsersController', () => {
 
     it('answers 404 when the user has no avatar', async () => {
       openAvatar.mockRejectedValue(new AvatarNotFoundException());
+
+      const response = await get();
+
+      expect(response.status).toBe(404);
+    });
+
+    it('answers 502 when the storage is unavailable on openAvatar', async () => {
+      openAvatar.mockRejectedValue(new StorageUnavailableException());
+
+      const response = await get();
+
+      expect(response.status).toBe(502);
+      expect(response.body).toHaveProperty('error');
+    });
+
+    it('answers 502 when the storage is unavailable on openAvatarStream', async () => {
+      openAvatarStream.mockRejectedValue(new StorageUnavailableException());
+
+      const response = await get();
+
+      expect(response.status).toBe(502);
+      expect(response.body).toHaveProperty('error');
+    });
+
+    it('answers 404 when the avatar object disappears before it is streamed', async () => {
+      openAvatarStream.mockRejectedValue(new AvatarNotFoundException());
 
       const response = await get();
 

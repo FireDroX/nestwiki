@@ -20,13 +20,23 @@ describe('mediaRawUrl', () => {
     ).toBe(`${BASE}/api/media/a1/raw/my%20doc.pdf`);
   });
 
-  it('detects a PDF from its extension', () => {
+  it('ignores the extension when the MIME type is not PDF', () => {
     expect(
       mediaRawUrl(BASE, {
         id: 'a1',
         filename: 'REPORT.PDF',
         mimeType: 'application/octet-stream',
       }),
-    ).toBe(`${BASE}/api/media/a1/raw/REPORT.PDF`);
+    ).toBe(`${BASE}/api/media/a1/raw`);
+  });
+
+  it('encodes parentheses in a PDF filename', () => {
+    expect(
+      mediaRawUrl(BASE, {
+        id: 'a1',
+        filename: 'doc (1).pdf',
+        mimeType: 'application/pdf',
+      }),
+    ).toBe(`${BASE}/api/media/a1/raw/doc%20%281%29.pdf`);
   });
 });
