@@ -404,7 +404,12 @@ Deux versions du \`docker-compose\` sont disponibles :
 
 <div class="callout callout-warning">
   <span class="callout-icon">⚠️</span>
-  <span><strong>Images/médias affichés dans les pages.</strong> <code>MINIO_ENDPOINT</code> sert au backend pour parler à Minio en interne (ex. le nom du service Docker, injoignable depuis un navigateur) — si les images n'apparaissent pas côté client, c'est qu'il manque <code>MINIO_PUBLIC_ENDPOINT</code> (+ <code>MINIO_PUBLIC_PORT</code>/<code>MINIO_PUBLIC_USE_SSL</code>) dans <code>backend/.env</code>, pointant vers un hôte Minio joignable publiquement (ex. tunnel Cloudflare dédié) : c'est cette valeur, et seulement elle, qui sert à signer les URLs présignées données au navigateur. Sans elle, <code>getPresignedUrl</code> retombe sur <code>MINIO_ENDPOINT</code>, ce qui casse toute image en prod si celui-ci n'est pas un hôte public.</span>
+  <span><strong>Images/médias affichés dans les pages.</strong> Images, PDF et avatars sont servis par le backend lui-même (<code>/api/media/&lt;id&gt;/raw</code>, <code>/api/users/&lt;id&gt;/avatar</code>) après contrôle des droits : <code>MINIO_ENDPOINT</code> n'a besoin d'être joignable que depuis le backend (ex. le nom du service Docker), aucun hôte de stockage public ni tunnel dédié n'est requis.</span>
+</div>
+
+<div class="callout">
+  <span class="callout-icon">🔗</span>
+  <span><strong>Réécrire les anciens liens médias (une fois, après la mise à jour 1.6.0).</strong> Les images et fichiers insérés avant les liens stables contiennent une URL présignée qui expire au bout de 7 jours. Lancer d'abord <code>pnpm run rewrite:media-urls --base-url https://&lt;votre-wiki&gt; --dry-run</code> (rien n'est écrit, le rapport liste les remplacements), puis la même commande sans <code>--dry-run</code> : chaque URL devient <code>/api/media/&lt;id&gt;/raw</code> et chaque page modifiée reçoit une nouvelle version, l'historique restant intact. Dans le conteneur : <code>node dist/database/run-media-urls-rewrite.js --base-url https://&lt;votre-wiki&gt; [--dry-run]</code>. Le script est idempotent.</span>
 </div>
 
 **Sur le serveur, une seule fois (version complète) :**
@@ -612,7 +617,7 @@ Chaque clé porte un ou plusieurs scopes, qui déterminent les tools visibles et
 <tr><td><span class="scope-badge">tags:write</span></td><td>Créer des tags, (dé)taguer une page</td></tr>
 <tr><td><span class="scope-badge">users:read</span></td><td>Lister les utilisateurs</td></tr>
 <tr><td><span class="scope-badge">users:write</span></td><td>Créer un utilisateur, modifier son rôle</td></tr>
-<tr><td><span class="scope-badge">media:read</span></td><td>Obtenir l'adresse d'un média (permanente et présignée)</td></tr>
+<tr><td><span class="scope-badge">media:read</span></td><td>Obtenir l'adresse permanente d'un média</td></tr>
 <tr><td><span class="scope-badge">media:write</span></td><td>Uploader une image</td></tr>
 <tr><td><span class="scope-badge">search:read</span></td><td>Rechercher (<code>pages:read</code> suffit aussi)</td></tr>
 </tbody>
@@ -694,7 +699,7 @@ Ce même guide est envoyé dans les instructions du serveur à la connexion : la
 | Tool | Rôle |
 | --- | --- |
 | \`wiki_upload_image\` | Uploader une image (transmise en base64) sur une page ; renvoie \`embedUrl\`, l'adresse permanente à écrire dans le contenu |
-| \`wiki_get_media_url\` | Obtenir l'adresse d'un média existant : \`embedUrl\` (permanente, pour le contenu des pages) et \`url\` (présignée, temporaire, pour télécharger) |
+| \`wiki_get_media_url\` | Obtenir l'adresse d'un média existant : \`embedUrl\` et \`url\`, la même adresse permanente (pour une page privée, elle demande une session) |
 
 **Recherche** (\`search:read\` ou \`pages:read\`)
 
@@ -898,6 +903,10 @@ La syntaxe [CommonMark](https://commonmark.org/) + [GFM](https://github.github.c
 Pour pointer vers une autre page du wiki, écrivez son chemin complet depuis la racine : \`[Installation](/pages/documentation/guide-demarrage/installation)\`, éventuellement suivi d'une ancre (\`/pages/documentation#endpoints\`). L'adresse complète de l'instance (\`https://<instance>/pages/...\`) fonctionne aussi. Ces liens alimentent la section « Pages qui pointent ici » de la page visée.
 
 Un lien vers une page introuvable (jamais créée, déplacée ou mise à la corbeille) est **souligné en pointillés rouges**, avec l'infobulle « Page introuvable » ; il reste cliquable. Voir [Rétroliens et liens cassés](/pages/documentation/retroliens-liens-casses) pour le détail.
+
+## Fichiers PDF
+
+Un lien vers un fichier \`.pdf\` est affiché comme un lecteur PDF intégré : \`[rapport.pdf](https://exemple.fr/rapport.pdf)\`. Il en va de même pour un fichier du wiki (\`/api/media/<id>/raw\`) dont le texte du lien se termine par \`.pdf\`. Un PDF envoyé depuis l'éditeur ou choisi dans la médiathèque porte déjà son nom dans l'adresse : le lecteur reste affiché même si vous changez le texte du lien.
 
 ## Ancres et sommaire
 

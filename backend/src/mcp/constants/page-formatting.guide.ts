@@ -20,8 +20,8 @@ Le contenu d'une page (champ \`content\` de wiki_create_page / wiki_update_page)
 - Lien vers une autre page du wiki : chemin complet depuis la racine, ex. \`[Installation](/pages/documentation/guide-demarrage/installation)\`. Jamais le slug seul : une page non racine serait introuvable.
 - Lien vers une section : \`[voir](#installation)\` dans la même page, ou \`/pages/<chemin>#<ancre>\` vers une autre page.
 - Un lien vers un chemin où aucune page n'existe est affiché comme cassé (souligné en pointillés rouges, infobulle « Page introuvable »). wiki_create_page et wiki_update_page ne signalent rien : vérifier les chemins avec wiki_list_pages ou wiki_get_page avant de les écrire.
-- Image : \`![texte alternatif](<embedUrl>)\` avec l'\`embedUrl\` renvoyée par wiki_upload_image (ou wiki_get_media_url pour un média existant), une adresse complète et permanente de la forme \`https://<instance>/api/media/<id>/raw\`. Ne jamais écrire dans une page l'\`url\` présignée de wiki_get_media_url : elle expire.
-- Un lien vers un fichier \`.pdf\` est affiché comme un lecteur PDF intégré.
+- Image : \`![texte alternatif](<embedUrl>)\` avec l'\`embedUrl\` renvoyée par wiki_upload_image (ou wiki_get_media_url pour un média existant), une adresse complète et permanente de la forme \`https://<instance>/api/media/<id>/raw\` (pour un PDF, elle se termine par \`/raw/<nom>\`, ex. \`https://<instance>/api/media/<id>/raw/rapport.pdf\`). L'\`url\` de wiki_get_media_url est la même adresse permanente.
+- Un lien vers un fichier \`.pdf\` est affiché comme un lecteur PDF intégré, de même qu'un lien \`https://<instance>/api/media/<id>/raw\` dont le texte se termine par \`.pdf\` (ex. \`[rapport.pdf](https://<instance>/api/media/<id>/raw)\`).
 
 ## Encadrés
 Une citation dont la première ligne est un marqueur devient un encadré coloré (syntaxe GitHub) :

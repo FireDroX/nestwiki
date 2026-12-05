@@ -2,6 +2,30 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.6.4 — 2026-12-05
+
+- Dépendances : correctifs de sécurité pour `dompurify` 3.5.1 (utilisé par les diagrammes Mermaid), `cross-spawn` 7.1.2, `engine.io` 6.6.13 et `ws` 8.23.1 (temps réel), et `minimatch` 11.0.10.
+- Dépendances : `lucide-react` 1.85.0 (icônes), `@nestjs/schematics` 12.0.17, `node-diff3` 4.0.0, `vite-tsconfig-paths` 6.1.1 et `@types/node` 26.6.11 (outils de développement), `docker/login-action` 4.8.0 et `pnpm/action-setup` 6.1.1 dans la CI.
+
+## 1.6.3 — 2026-12-02
+
+- ⚠️ Les variables `MINIO_PUBLIC_ENDPOINT`, `MINIO_PUBLIC_PORT` et `MINIO_PUBLIC_USE_SSL` n'existent plus : à retirer de `backend/.env`. Le stockage n'a plus besoin d'être joignable depuis Internet, l'hôte public ou le tunnel dédié qui lui était réservé peut être supprimé ; seul le backend doit pouvoir l'atteindre.
+- Sécurité : plus aucune adresse signée du stockage n'est donnée au navigateur ni aux outils connectés. Envoi de fichier, liste des médias d'une page, médiathèque et photos de profil passent toutes par des adresses permanentes du wiki (`/api/media/<id>/raw`, `/api/users/<id>/avatar`), avec contrôle des droits.
+- ⚠️ `wiki_get_media_url` renvoie maintenant une adresse permanente du wiki, identique à `embedUrl` : elle n'expire plus, mais pour une page privée elle demande une session. Pour un PDF, l'adresse se termine par le nom du fichier.
+- Les photos de profil sont servies directement par le wiki, sans redirection.
+
+## 1.6.2 — 2026-12-02
+
+- Les PDF insérés depuis l'éditeur, la médiathèque, l'assistant IA ou un import s'affichent de nouveau dans le lecteur intégré, y compris dans les pages existantes : auparavant ils apparaissaient comme un simple lien.
+
+## 1.6.1 — 2026-12-01
+
+- Sécurité : les images, PDF et fichiers joints sont désormais servis directement par le wiki, sans redirection vers le stockage ; un fichier envoyé ne peut plus exécuter de script dans le navigateur, et les fichiers non affichables sont toujours proposés en téléchargement.
+
+## 1.6.0 — 2026-12-01
+
+- ⚠️ Les images et fichiers insérés avant les liens stables s'affichent via une adresse temporaire qui expire au bout de 7 jours (ou dès que l'adresse publique du stockage disparaît). Après la mise à jour, lancer une fois `pnpm run rewrite:media-urls --base-url https://<votre-wiki> --dry-run` pour voir ce qui sera remplacé, puis la même commande sans `--dry-run` (dans le conteneur : `node dist/database/run-media-urls-rewrite.js --base-url https://<votre-wiki> [--dry-run]`). Chaque page modifiée reçoit une nouvelle version dans son historique ; rejouer la commande ne change plus rien.
+
 ## 1.5.3 — 2026-11-28
 
 - Éditeur : l'aperçu synchronisé et la barre orange ne sautent plus avec une section repliable fermée ou des notes de bas de page ; avec le curseur dans une section fermée, la barre se place sur son titre.

@@ -75,12 +75,6 @@ export const ALLOWED_ATTACHMENT_MIME_TYPES = [
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'application/zip',
 ];
-// 7 days: the max SigV4 allows (AWS-compatible signing, enforced the
-// same way by Minio) — as long as this is the value embedded directly
-// in page markdown (no refresh-on-render mechanism yet), longer is
-// better; still not permanent, a URL embedded and left untouched past
-// this window will break and need re-uploading.
-export const MEDIA_PRESIGNED_URL_EXPIRY_SECONDS = 604800;
 export const SUPPORTED_LOCALES = ['fr', 'en'];
 export const TAG_NAME_MAX_LENGTH = 50;
 export const TAG_COLOR_REGEX = /^#[0-9a-f]{6}$/i;
@@ -96,6 +90,8 @@ export const AVATAR_MIME_TO_EXTENSION: Record<string, string> = {
   'image/webp': 'webp',
   'image/gif': 'gif',
 };
+export const AVATAR_MIME_TYPES = Object.keys(AVATAR_MIME_TO_EXTENSION);
+export const AVATAR_CACHE_MAX_AGE_SECONDS = 300;
 export const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 export const ACCOUNT_LOCKOUT_DURATION_MINUTES = 15;
 export const COMMENT_CONTENT_MAX_LENGTH = 2000;
@@ -176,3 +172,11 @@ export const ATTACHMENT_MIME_TYPES_BY_EXTENSION: Record<string, string> = {
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   zip: 'application/zip',
 };
+export const INLINE_ATTACHMENT_MIME_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'application/pdf',
+];
+export const MEDIA_RAW_CACHE_MAX_AGE_SECONDS = 300;

@@ -1,7 +1,10 @@
 import { MarkdownLinkRewriter } from '../pages/services/markdown-link-rewriter.js';
 
-type RunQuery = (query: string, parameters?: unknown[]) => Promise<unknown>;
-type RunInTransaction = (
+export type RunQuery = (
+  query: string,
+  parameters?: unknown[],
+) => Promise<unknown>;
+export type RunInTransaction = (
   work: (runQuery: RunQuery) => Promise<void>,
 ) => Promise<void>;
 
