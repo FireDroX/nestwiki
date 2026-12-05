@@ -15,6 +15,7 @@ overrides:
   stream-json: 3.7.0
   katex: 0.19.1
   '@nestjs/mau>undici': 6.29.1
-  'readdir-glob>minimatch': 11.0.9
-  '@ts-morph/common>minimatch': 11.0.9
+  'readdir-glob>minimatch': 11.0.10
+  '@ts-morph/common>minimatch': 11.0.10
+  '@nestjs/cli>minimatch': 11.0.10
   'engine.io-client>ws': 8.23.1
