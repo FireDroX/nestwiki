@@ -5,6 +5,7 @@ All notable changes to NestWiki are documented here, newest first, one `## <vers
 ## 1.7.1 — 2026-12-12
 
 - Qualité interne du frontend : les dépendances des effets React sont désormais explicites (widget anti-robot, éditeur Markdown, médiathèque, sélecteur d'accès, onglet permissions), en préparation du React Compiler. Aucun changement visible.
+- La recherche et la médiathèque renvoyaient une erreur aux visiteurs et aux membres : elles fonctionnent de nouveau et n'affichent que ce qu'ils peuvent lire.
 
 ## 1.7.0 — 2026-12-12
 

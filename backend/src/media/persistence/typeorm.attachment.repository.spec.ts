@@ -73,6 +73,45 @@ describe('TypeormAttachmentsRepository', () => {
     });
   });
 
+  describe('findLibrary', () => {
+    const baseParams = { page: 1, limit: 20 };
+
+    function firstQuery(): [string, unknown[]] {
+      return dataSource.query.mock.calls[0] as [string, unknown[]];
+    }
+
+    it('applies no page restriction when readablePageIds is null', async () => {
+      await repository.findLibrary({ ...baseParams, readablePageIds: null });
+
+      const [sql] = firstQuery();
+      expect(sql).not.toContain('p.visibility');
+      expect(sql).not.toContain('is_published');
+    });
+
+    it('restricts to public pages only when no page is readable', async () => {
+      await repository.findLibrary({ ...baseParams, readablePageIds: [] });
+
+      const [sql, values] = firstQuery();
+      expect(sql).toContain(
+        "a.page_id IS NOT NULL AND p.visibility = 'public'",
+      );
+      expect(sql).not.toContain('is_published');
+      expect(values).toEqual([20, 0]);
+    });
+
+    it('combines the public clause with the readable page ids', async () => {
+      await repository.findLibrary({
+        ...baseParams,
+        readablePageIds: ['p1', 'p2'],
+      });
+
+      const [sql, values] = firstQuery();
+      expect(sql).toContain("(p.visibility = 'public' OR p.id IN (?, ?))");
+      expect(sql).not.toContain('is_published');
+      expect(values).toEqual(['p1', 'p2', 20, 0]);
+    });
+  });
+
   describe('assignUnattachedToPage', () => {
     it('does nothing without ids', async () => {
       await repository.assignUnattachedToPage([], 'page-1', 'u1');

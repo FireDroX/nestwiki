@@ -67,7 +67,7 @@ export class TypeormAttachmentsRepository implements AttachmentsRepository {
     }
 
     if (params.readablePageIds !== null) {
-      const publicOnlyClause = "p.visibility = 'public' AND p.is_published = 1";
+      const publicOnlyClause = "p.visibility = 'public'";
       if (params.readablePageIds.length > 0) {
         conditions.push(
           `a.page_id IS NOT NULL AND (${publicOnlyClause} OR p.id IN (${params.readablePageIds.map(() => '?').join(', ')}))`,
