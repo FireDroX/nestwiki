@@ -1,6 +1,24 @@
-const PDF_PRINT_SCALE = 1.5
+import type { RenderTask } from 'pdfjs-dist'
 
-let renderQueue: Promise<unknown> = Promise.resolve()
+const PDF_PRINT_SCALE = 1.5
+const MAX_CONCURRENT_RENDERS = 2
+
+let activeRenders = 0
+const waitingRenders: Array<() => void> = []
+let pdfjsLoading: Promise<typeof import('pdfjs-dist')> | null = null
+
+function loadPdfjs(): Promise<typeof import('pdfjs-dist')> {
+  pdfjsLoading ??= Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')])
+    .then(([pdfjs, worker]) => {
+      pdfjs.GlobalWorkerOptions.workerSrc = worker.default
+      return pdfjs
+    })
+    .catch((error: unknown) => {
+      pdfjsLoading = null
+      throw error
+    })
+  return pdfjsLoading
+}
 
 function isApiUrl(url: string): boolean {
   try {
@@ -11,16 +29,50 @@ function isApiUrl(url: string): boolean {
   }
 }
 
+function abortError(signal?: AbortSignal): unknown {
+  return signal?.reason ?? new DOMException('Aborted', 'AbortError')
+}
+
+function acquireRenderSlot(signal?: AbortSignal): Promise<void> {
+  signal?.throwIfAborted()
+  if (activeRenders < MAX_CONCURRENT_RENDERS) {
+    activeRenders += 1
+    return Promise.resolve()
+  }
+  return new Promise((resolve, reject) => {
+    const grant = () => {
+      signal?.removeEventListener('abort', cancel)
+      resolve()
+    }
+    const cancel = () => {
+      const index = waitingRenders.indexOf(grant)
+      if (index !== -1) {
+        waitingRenders.splice(index, 1)
+      }
+      reject(abortError(signal))
+    }
+    waitingRenders.push(grant)
+    signal?.addEventListener('abort', cancel, { once: true })
+  })
+}
+
+function releaseRenderSlot() {
+  const next = waitingRenders.shift()
+  if (next) {
+    next()
+  } else {
+    activeRenders -= 1
+  }
+}
+
 function releaseCanvas(canvas: HTMLCanvasElement) {
   canvas.width = 0
   canvas.height = 0
 }
 
-async function renderNow(url: string, signal?: AbortSignal): Promise<string[]> {
+async function renderDocument(url: string, signal?: AbortSignal): Promise<string[]> {
+  const pdfjs = await loadPdfjs()
   signal?.throwIfAborted()
-  const pdfjs = await import('pdfjs-dist')
-  const { default: workerSrc } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
-  pdfjs.GlobalWorkerOptions.workerSrc = workerSrc
 
   const loadingTask = pdfjs.getDocument({
     url,
@@ -28,6 +80,12 @@ async function renderNow(url: string, signal?: AbortSignal): Promise<string[]> {
     disableRange: true,
     disableStream: true,
   })
+  let renderTask: RenderTask | null = null
+  const stop = () => {
+    renderTask?.cancel()
+    void loadingTask.destroy()
+  }
+  signal?.addEventListener('abort', stop, { once: true })
   try {
     const pdf = await loadingTask.promise
     const images: string[] = []
@@ -39,21 +97,27 @@ async function renderNow(url: string, signal?: AbortSignal): Promise<string[]> {
       canvas.width = Math.ceil(viewport.width)
       canvas.height = Math.ceil(viewport.height)
       try {
-        await page.render({ canvas, viewport }).promise
+        renderTask = page.render({ canvas, viewport })
+        await renderTask.promise
         images.push(canvas.toDataURL('image/png'))
       } finally {
+        renderTask = null
         releaseCanvas(canvas)
         page.cleanup()
       }
     }
     return images
   } finally {
+    signal?.removeEventListener('abort', stop)
     void loadingTask.destroy()
   }
 }
 
-export function renderPdfPages(url: string, signal?: AbortSignal): Promise<string[]> {
-  const run = renderQueue.then(() => renderNow(url, signal))
-  renderQueue = run.catch(() => undefined)
-  return run
+export async function renderPdfPages(url: string, signal?: AbortSignal): Promise<string[]> {
+  await acquireRenderSlot(signal)
+  try {
+    return await renderDocument(url, signal)
+  } finally {
+    releaseRenderSlot()
+  }
 }

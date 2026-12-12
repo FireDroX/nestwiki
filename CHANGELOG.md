@@ -2,6 +2,10 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.7.6 — 2026-12-12
+
+- Corrigé : à l'impression, les PDF intégrés sont rendus deux par deux, ce qui accélère l'export des pages qui en contiennent plusieurs. Fermer l'impression interrompt les rendus en cours, et une impression suivante n'attend plus un PDF bloqué.
+
 ## 1.7.5 — 2026-12-12
 
 - Corrigé : l'export d'une sous-arborescence contenant plusieurs gros PDF ne sature plus la mémoire du navigateur, les PDF étant rendus un par un. Un PDF encore en cours de rendu au moment d'imprimer affiche son nom et son lien.
