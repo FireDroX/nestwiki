@@ -51,9 +51,8 @@ export function ImportWizard() {
       setStep('preview')
     } catch (previewError) {
       setError(extractErrorMessage(previewError))
-    } finally {
-      setPending(false)
     }
+    setPending(false)
   }
 
   async function startImport() {

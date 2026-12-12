@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
@@ -16,10 +16,13 @@ export function ApiKeyRevealDialog({ apiKey, onClose }: ApiKeyRevealDialogProps)
   const [copied, setCopied] = useState(false)
   const [confirmingClose, setConfirmingClose] = useState(false)
 
-  useEffect(() => {
+  const [revealedKeyId, setRevealedKeyId] = useState(apiKey?.id)
+
+  if (apiKey?.id !== revealedKeyId) {
+    setRevealedKeyId(apiKey?.id)
     setCopied(false)
     setConfirmingClose(false)
-  }, [apiKey?.id])
+  }
 
   function handleCopy() {
     if (!apiKey) return

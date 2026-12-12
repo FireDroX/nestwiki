@@ -107,7 +107,9 @@
     "loading": "Preparing the print…",
     "error": "These pages could not be prepared for printing.",
     "contents": "Contents",
-    "generatedOn": "Exported on {{date}}"
+    "generatedOn": "Exported on {{date}}",
+    "pdfPageAlt": "{{filename}} - page {{page}}",
+    "pdfUnavailable": "This PDF could not be included in the print. Open it from this link:"
   },
   "pageView": {
     "history": "History",

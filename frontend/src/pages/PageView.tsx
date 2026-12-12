@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { FileUp, History, Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { deletePage } from '#api/pages'
+import { deletePage, type PageDetail } from '#api/pages'
 import { Button } from '#components/ui/button'
 import { MarkdownRenderer } from '#components/MarkdownRenderer'
 import { Mascot } from '#components/Mascot'
@@ -92,7 +92,8 @@ export function PageView() {
   const [searchParams] = useSearchParams()
   const pathSegments = useMemo(() => (params['*'] ?? '').split('/').filter(Boolean), [params])
   const { status, page, refresh } = usePage(pathSegments)
-  const [hasNewVersion, setHasNewVersion] = useState(false)
+  const [newVersionFor, setNewVersionFor] = useState<PageDetail | null>(null)
+  const hasNewVersion = newVersionFor !== null && newVersionFor === page
   usePageRoom(page?.id)
   const { tags } = usePageTags(page?.id)
   const { user } = useAuth()
@@ -114,7 +115,6 @@ export function PageView() {
   usePrintShortcut()
 
   useEffect(() => {
-    setHasNewVersion(false)
     if (!page) {
       return
     }
@@ -122,7 +122,7 @@ export function PageView() {
     const socket = getRealtimeSocket()
     function handleVersionCreated(payload: { pageId: string }) {
       if (payload.pageId === currentPageId) {
-        setHasNewVersion(true)
+        setNewVersionFor(page)
       }
     }
     socket.on('page:version-created', handleVersionCreated)
@@ -135,7 +135,7 @@ export function PageView() {
 
   async function handleReload() {
     await refresh()
-    setHasNewVersion(false)
+    setNewVersionFor(null)
   }
 
   async function handleDelete() {
@@ -152,9 +152,8 @@ export function PageView() {
     } catch (error) {
       toast.error(extractErrorMessage(error))
       await refreshTree()
-    } finally {
-      setIsDeleting(false)
     }
+    setIsDeleting(false)
   }
 
   if (status === 'loading') {

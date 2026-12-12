@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useEffectEvent, useId, useRef } from 'react'
 
 const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js'
 const SCRIPT_ID = 'cf-turnstile-script'
@@ -49,9 +49,12 @@ export function TurnstileWidget({ onVerify, onExpire }: TurnstileWidgetProps) {
   const widgetIdRef = useRef<string | null>(null)
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY
 
+  const handleVerify = useEffectEvent((token: string) => onVerify(token))
+  const handleExpire = useEffectEvent(() => onExpire?.())
+
   useEffect(() => {
     if (!siteKey) {
-      onVerify('')
+      handleVerify('')
       return
     }
     let cancelled = false
@@ -60,8 +63,8 @@ export function TurnstileWidget({ onVerify, onExpire }: TurnstileWidgetProps) {
       if (cancelled || !window.turnstile) return
       widgetIdRef.current = window.turnstile.render(`#${CSS.escape(containerId)}`, {
         sitekey: siteKey,
-        callback: onVerify,
-        'expired-callback': onExpire,
+        callback: handleVerify,
+        'expired-callback': handleExpire,
       })
     })
 
@@ -71,8 +74,7 @@ export function TurnstileWidget({ onVerify, onExpire }: TurnstileWidgetProps) {
         window.turnstile.remove(widgetIdRef.current)
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [siteKey])
+  }, [siteKey, containerId])
 
   if (!siteKey) {
     return null

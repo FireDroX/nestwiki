@@ -49,9 +49,8 @@ export function AdminGroups() {
       toast.success(t('admin.groups.deleted'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('admin.groups.deleteFailed')))
-    } finally {
-      setPendingGroupId(null)
     }
+    setPendingGroupId(null)
   }
 
   return (

@@ -10,26 +10,30 @@ export interface UseContributorsResult {
 
 export function useContributors(pageId: string | undefined): UseContributorsResult {
   const [contributors, setContributors] = useState<Contributor[]>([])
-  const [status, setStatus] = useState<ContributorsStatus>('loading')
+  const [outcome, setOutcome] = useState<{
+    pageId: string
+    status: 'ready' | 'error'
+  } | null>(null)
 
   useEffect(() => {
     if (!pageId) return
     let cancelled = false
-    setStatus('loading')
     listContributors(pageId)
       .then((result) => {
         if (cancelled) return
         setContributors(result)
-        setStatus('ready')
+        setOutcome({ pageId, status: 'ready' })
       })
       .catch(() => {
         if (cancelled) return
-        setStatus('error')
+        setOutcome({ pageId, status: 'error' })
       })
     return () => {
       cancelled = true
     }
   }, [pageId])
+
+  const status: ContributorsStatus = outcome !== null && outcome.pageId === pageId ? outcome.status : 'loading'
 
   return { contributors, status }
 }

@@ -52,6 +52,7 @@ export function PrintSubtree() {
   const params = useParams()
   const pathSegments = useMemo(() => (params['*'] ?? '').split('/').filter(Boolean), [params])
   const [state, setState] = useState<PrintState>({ status: 'loading' })
+  const [generatedOn] = useState(() => new Date())
   const rootRef = useRef<HTMLElement>(null)
   const rootPage = state.status === 'ready' ? state.pages[0] : undefined
 
@@ -98,7 +99,7 @@ export function PrintSubtree() {
       <header className="flex min-h-[60vh] flex-col justify-center gap-2 break-after-page">
         <h1 className="text-4xl font-bold">{rootPage.title}</h1>
         <p className="text-sm text-muted-foreground">
-          {t('printView.generatedOn', { date: new Date().toLocaleDateString(i18n.language) })}
+          {t('printView.generatedOn', { date: generatedOn.toLocaleDateString(i18n.language) })}
         </p>
       </header>
 

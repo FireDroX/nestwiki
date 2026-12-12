@@ -20,24 +20,27 @@ export function useMyActivity(): UseMyActivityResult {
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState<MyActivityStatus>('loading')
 
-  const load = useCallback(async (targetPage: number) => {
-    setStatus('loading')
-    try {
-      const result = await listMyActivity(targetPage, PAGE_SIZE)
-      setItems(result.items)
-      setTotal(result.total)
-      setPage(targetPage)
-      setStatus('ready')
-    } catch {
-      setStatus('error')
-    }
-  }, [])
+  const load = useCallback(
+    (targetPage: number) =>
+      listMyActivity(targetPage, PAGE_SIZE)
+        .then((result) => {
+          setItems(result.items)
+          setTotal(result.total)
+          setPage(targetPage)
+          setStatus('ready')
+        })
+        .catch(() => {
+          setStatus('error')
+        }),
+    [],
+  )
 
   useEffect(() => {
     void load(1)
   }, [load])
 
   function goToPage(target: number): void {
+    setStatus('loading')
     void load(target)
   }
 

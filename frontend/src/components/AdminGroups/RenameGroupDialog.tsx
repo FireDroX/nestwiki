@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
@@ -32,12 +32,13 @@ export function RenameGroupDialog({ groupId, currentName, currentDescription, on
   const [description, setDescription] = useState(currentDescription ?? '')
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => {
-    if (open) {
+  function handleOpenChange(next: boolean) {
+    if (next) {
       setName(currentName)
       setDescription(currentDescription ?? '')
     }
-  }, [open, currentName, currentDescription])
+    setOpen(next)
+  }
 
   async function handleSave() {
     const trimmedName = name.trim()
@@ -50,13 +51,12 @@ export function RenameGroupDialog({ groupId, currentName, currentDescription, on
       toast.success(t('admin.groups.renamed'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('admin.groups.renameFailed')))
-    } finally {
-      setSaving(false)
     }
+    setSaving(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button type="button" variant="ghost" size="icon-sm">
           <Pencil />

@@ -27,9 +27,8 @@ export function MediaLibraryUploadTab({ pageId, onUploaded }: MediaLibraryUpload
       onUploaded(attachment)
     } catch (error) {
       toast.error(uploadErrorMessage(error, t))
-    } finally {
-      setUploading(false)
     }
+    setUploading(false)
   }
 
   return (

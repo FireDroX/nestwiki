@@ -29,9 +29,8 @@ export function AdminSettings() {
     } catch (error) {
       setLocale(previous)
       toast.error(extractErrorMessage(error, i18n.t('admin.settings.localeUpdateFailed')))
-    } finally {
-      setPending(false)
     }
+    setPending(false)
   }
 
   return (

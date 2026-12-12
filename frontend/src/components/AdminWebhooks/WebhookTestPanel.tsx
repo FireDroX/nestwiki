@@ -26,9 +26,8 @@ export function WebhookTestPanel({ webhookId, onSent }: WebhookTestPanelProps) {
     } catch (caught) {
       setResult(null)
       setError(extractErrorMessage(caught, t('admin.webhooks.test.failed')))
-    } finally {
-      setSending(false)
     }
+    setSending(false)
   }
 
   return (

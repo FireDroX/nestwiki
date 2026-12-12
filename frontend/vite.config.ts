@@ -14,7 +14,7 @@ function apiOrigin(apiUrl: string | undefined): string | undefined {
 export default defineConfig(({ mode }) => {
   const backend = apiOrigin(loadEnv(mode, process.cwd(), "VITE_").VITE_API_URL);
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react({ compiler: true }), tailwindcss()],
     server: backend ? { proxy: { "/api": backend } } : undefined,
   };
 });

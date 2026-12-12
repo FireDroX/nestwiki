@@ -28,9 +28,16 @@ export function UserPermissionsTab({ user, onUpdated }: UserPermissionsTabProps)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => {
+  const userId = user.id
+
+  const [prevUserId, setPrevUserId] = useState(userId)
+  if (userId !== prevUserId) {
+    setPrevUserId(userId)
     setSelected(new Set(user.directPermissions))
-    getEffectivePermissions(user.id)
+  }
+
+  useEffect(() => {
+    getEffectivePermissions(userId)
       .then((explanation) => {
         const map = new Map<GlobalPermission, string[]>()
         for (const entry of explanation.globalPermissions) {
@@ -45,8 +52,7 @@ export function UserPermissionsTab({ user, onUpdated }: UserPermissionsTabProps)
         setLoaded(true)
       })
       .catch(() => setLoaded(true))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user.id])
+  }, [userId])
 
   const dirty =
     selected.size !== user.directPermissions.length || user.directPermissions.some((permission) => !selected.has(permission))
@@ -72,9 +78,8 @@ export function UserPermissionsTab({ user, onUpdated }: UserPermissionsTabProps)
       toast.success(t('admin.groups.permissionsSaved'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('admin.groups.permissionsSaveFailed')))
-    } finally {
-      setSaving(false)
     }
+    setSaving(false)
   }
 
   return (

@@ -39,12 +39,14 @@ export function BeneficiaryPicker({ onSelect }: BeneficiaryPickerProps) {
       .catch(() => setAllGroups([]))
   }, [])
 
+  const trimmedQuery = query.trim()
+  if (!trimmedQuery && users.length > 0) {
+    setUsers([])
+  }
+
   useEffect(() => {
     const trimmed = query.trim()
-    if (!trimmed) {
-      setUsers([])
-      return
-    }
+    if (!trimmed) return
     let cancelled = false
     const timeout = setTimeout(() => {
       listUsers({ limit: SEARCH_LIMIT, search: trimmed })

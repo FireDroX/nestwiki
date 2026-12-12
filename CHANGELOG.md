@@ -2,6 +2,36 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.7.6 — 2026-12-12
+
+- Corrigé : à l'impression, les PDF intégrés sont rendus deux par deux, ce qui accélère l'export des pages qui en contiennent plusieurs. Fermer l'impression interrompt les rendus en cours, et une impression suivante n'attend plus un PDF bloqué.
+
+## 1.7.5 — 2026-12-12
+
+- Corrigé : l'export d'une sous-arborescence contenant plusieurs gros PDF ne sature plus la mémoire du navigateur, les PDF étant rendus un par un. Un PDF encore en cours de rendu au moment d'imprimer affiche son nom et son lien.
+
+## 1.7.4 — 2026-12-12
+
+- Corrigé : avec l'image Docker du frontend, les PDF intégrés s'impriment désormais en entier. Le serveur web servait le module de rendu PDF avec un type que le navigateur refusait.
+
+## 1.7.3 — 2026-12-12
+
+- Corrigé : l'export en PDF d'une page ou d'une sous-arborescence inclut désormais toutes les pages des PDF intégrés, et non plus seulement un aperçu de la première. Si un PDF ne peut pas être inclus, son nom et son lien s'affichent à la place.
+- Corrigé : dans la médiathèque de l'éditeur, cliquer sur un PDF l'insère dans la page au lieu de l'ouvrir dans un nouvel onglet.
+
+## 1.7.2 — 2026-12-12
+
+- Performance : l'interface évite désormais automatiquement les rendus inutiles, ce qui la rend plus réactive sur les écrans chargés (arborescence, éditeur, administration). Aucun changement de fonctionnement.
+
+## 1.7.1 — 2026-12-12
+
+- Qualité interne du frontend : les dépendances des effets React sont désormais explicites (widget anti-robot, éditeur Markdown, médiathèque, sélecteur d'accès, onglet permissions), en préparation du React Compiler. Aucun changement visible.
+- La recherche et la médiathèque renvoyaient une erreur aux visiteurs et aux membres : elles fonctionnent de nouveau et n'affichent que ce qu'ils peuvent lire.
+
+## 1.7.0 — 2026-12-12
+
+- Qualité : le code de l'interface respecte désormais les règles de React vérifiées à chaque modification, en préparation d'un rendu plus rapide. Aucun changement visible.
+
 ## 1.6.4 — 2026-12-05
 
 - Dépendances : correctifs de sécurité pour `dompurify` 3.5.1 (utilisé par les diagrammes Mermaid), `cross-spawn` 7.1.2, `engine.io` 6.6.13 et `ws` 8.23.1 (temps réel), et `minimatch` 11.0.10.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createComment, deleteComment, listComments, updateComment, type Comment } from '#api/comments'
 import { getRealtimeSocket } from '#lib/realtime-client'
 
@@ -14,23 +14,43 @@ export interface UseCommentsResult {
 
 export function useComments(pageId: string | undefined): UseCommentsResult {
   const [comments, setComments] = useState<Comment[]>([])
-  const [status, setStatus] = useState<CommentsStatus>('loading')
+  const [outcome, setOutcome] = useState<{ pageId: string; status: 'ready' | 'error' } | null>(
+    null,
+  )
+  const [reloading, setReloading] = useState(false)
+
+  const status: CommentsStatus =
+    reloading || !pageId || outcome?.pageId !== pageId ? 'loading' : outcome.status
+
+  const latestRequestRef = useRef(0)
+
+  const fetchComments = useCallback((): Promise<void> => {
+    if (!pageId) return Promise.resolve()
+    const requestId = ++latestRequestRef.current
+    const isLatest = () => requestId === latestRequestRef.current
+    return listComments(pageId)
+      .then((result) => {
+        if (!isLatest()) return
+        setComments(result)
+        setOutcome({ pageId, status: 'ready' })
+      })
+      .catch(() => {
+        if (isLatest()) setOutcome({ pageId, status: 'error' })
+      })
+      .finally(() => {
+        if (isLatest()) setReloading(false)
+      })
+  }, [pageId])
 
   const reload = useCallback(async () => {
     if (!pageId) return
-    setStatus('loading')
-    try {
-      const result = await listComments(pageId)
-      setComments(result)
-      setStatus('ready')
-    } catch {
-      setStatus('error')
-    }
-  }, [pageId])
+    setReloading(true)
+    await fetchComments()
+  }, [pageId, fetchComments])
 
   useEffect(() => {
-    void reload()
-  }, [reload])
+    void fetchComments()
+  }, [fetchComments])
 
   useEffect(() => {
     if (!pageId) return

@@ -12,36 +12,37 @@ export interface UseDebouncedSearchResult {
 const DEBOUNCE_MS = 300
 const MIN_QUERY_LENGTH = 2
 
+interface SearchOutcome {
+  key: string
+  status: 'success' | 'error'
+  results: SearchResult[]
+  total: number
+}
+
 export function useDebouncedSearch(query: string, limit = 8): UseDebouncedSearchResult {
-  const [status, setStatus] = useState<DebouncedSearchStatus>('idle')
-  const [results, setResults] = useState<SearchResult[]>([])
-  const [total, setTotal] = useState(0)
+  const trimmed = query.trim()
+  const requestKey = `${trimmed}:${limit}`
+  const [outcome, setOutcome] = useState<SearchOutcome | null>(null)
 
   useEffect(() => {
-    const trimmed = query.trim()
-    if (trimmed.length < MIN_QUERY_LENGTH) {
-      setStatus('idle')
-      setResults([])
-      setTotal(0)
-      return
-    }
+    if (trimmed.length < MIN_QUERY_LENGTH) return
 
     let cancelled = false
-    setStatus('loading')
 
     const timeout = setTimeout(() => {
       search(trimmed, 1, limit)
         .then((response) => {
           if (cancelled) return
-          setResults(response.results)
-          setTotal(response.total)
-          setStatus('success')
+          setOutcome({
+            key: requestKey,
+            status: 'success',
+            results: response.results,
+            total: response.total,
+          })
         })
         .catch(() => {
           if (cancelled) return
-          setResults([])
-          setTotal(0)
-          setStatus('error')
+          setOutcome({ key: requestKey, status: 'error', results: [], total: 0 })
         })
     }, DEBOUNCE_MS)
 
@@ -49,7 +50,14 @@ export function useDebouncedSearch(query: string, limit = 8): UseDebouncedSearch
       cancelled = true
       clearTimeout(timeout)
     }
-  }, [query, limit])
+  }, [trimmed, limit, requestKey])
 
-  return { status, results, total }
+  if (trimmed.length < MIN_QUERY_LENGTH) {
+    if (outcome !== null) setOutcome(null)
+    return { status: 'idle', results: [], total: 0 }
+  }
+  if (outcome?.key !== requestKey) {
+    return { status: 'loading', results: outcome?.results ?? [], total: outcome?.total ?? 0 }
+  }
+  return { status: outcome.status, results: outcome.results, total: outcome.total }
 }

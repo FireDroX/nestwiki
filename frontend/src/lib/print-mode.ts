@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { isPrintableContentReady } from '#utils/printable-content'
 
 const READY_CHECK_INTERVAL_MS = 100
-const READY_TIMEOUT_MS = 5000
+const READY_TIMEOUT_MS = 15000
 const MENU_CLOSE_DELAY_MS = 300
 
 let printMode = false

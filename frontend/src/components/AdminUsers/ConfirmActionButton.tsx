@@ -42,9 +42,11 @@ export function ConfirmActionButton({
     setPending(true)
     try {
       await onConfirm()
-    } finally {
+    } catch (error) {
       setPending(false)
+      throw error
     }
+    setPending(false)
   }
 
   return (

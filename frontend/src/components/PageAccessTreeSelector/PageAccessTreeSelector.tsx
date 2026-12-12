@@ -51,13 +51,16 @@ export function PageAccessTreeSelector({ subject, readOnly = false, inheritedRul
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [pendingKey, setPendingKey] = useState<string | null>(null)
 
+  const subjectType = subject.type
+  const subjectId = subject.id
+
   useEffect(() => {
     let cancelled = false
 
     async function load() {
       setStatus('loading')
       try {
-        const result = await listAccessRules(subject)
+        const result = await listAccessRules({ type: subjectType, id: subjectId })
         if (cancelled) return
         setRules(result)
         setStatus('ready')
@@ -70,8 +73,7 @@ export function PageAccessTreeSelector({ subject, readOnly = false, inheritedRul
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [subject.type, subject.id])
+  }, [subjectType, subjectId])
 
   const chainIndex = useMemo(() => buildChainIndex(tree), [tree])
   const isFiltering = search.trim().length > 0
@@ -99,9 +101,8 @@ export function PageAccessTreeSelector({ subject, readOnly = false, inheritedRul
       await fn()
     } catch (error) {
       toast.error(extractErrorMessage(error, t('pageAccessTree.actionFailed')))
-    } finally {
-      setPendingKey(null)
     }
+    setPendingKey(null)
   }
 
   const wholeWikiRule = ownRuleForNode(rules, null, 'subtree')

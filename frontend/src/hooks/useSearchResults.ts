@@ -13,40 +13,46 @@ export const SEARCH_RESULTS_LIMIT = 20
 const MIN_QUERY_LENGTH = 2
 
 export function useSearchResults(q: string, page: number): UseSearchResultsResult {
-  const [status, setStatus] = useState<SearchResultsStatus>('idle')
-  const [items, setItems] = useState<SearchResult[]>([])
-  const [total, setTotal] = useState(0)
+  const trimmed = q.trim()
+  const requestKey = `${trimmed}:${page}`
+  const [outcome, setOutcome] = useState<{
+    key: string
+    status: 'success' | 'error'
+    items: SearchResult[]
+    total: number
+  } | null>(null)
 
   useEffect(() => {
-    const trimmed = q.trim()
-    if (trimmed.length < MIN_QUERY_LENGTH) {
-      setStatus('idle')
-      setItems([])
-      setTotal(0)
-      return
-    }
+    if (trimmed.length < MIN_QUERY_LENGTH) return
 
     let cancelled = false
-    setStatus('loading')
 
     search(trimmed, page, SEARCH_RESULTS_LIMIT)
       .then((response) => {
         if (cancelled) return
-        setItems(response.results)
-        setTotal(response.total)
-        setStatus('success')
+        setOutcome({
+          key: requestKey,
+          status: 'success',
+          items: response.results,
+          total: response.total,
+        })
       })
       .catch(() => {
         if (cancelled) return
-        setItems([])
-        setTotal(0)
-        setStatus('error')
+        setOutcome({ key: requestKey, status: 'error', items: [], total: 0 })
       })
 
     return () => {
       cancelled = true
     }
-  }, [q, page])
+  }, [trimmed, page, requestKey])
 
-  return { status, items, total }
+  if (trimmed.length < MIN_QUERY_LENGTH) {
+    if (outcome !== null) setOutcome(null)
+    return { status: 'idle', items: [], total: 0 }
+  }
+  if (outcome === null || outcome.key !== requestKey) {
+    return { status: 'loading', items: outcome?.items ?? [], total: outcome?.total ?? 0 }
+  }
+  return { status: outcome.status, items: outcome.items, total: outcome.total }
 }

@@ -70,9 +70,8 @@ export function PageCreate() {
         navigate(`/pages/${path}`)
       } catch (error) {
         setSaveError(extractErrorMessage(error))
-      } finally {
-        setIsSaving(false)
       }
+      setIsSaving(false)
     })
   }
 

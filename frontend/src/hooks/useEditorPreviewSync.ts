@@ -189,7 +189,9 @@ export function useEditorPreviewSync({ textareaRef, previewRef, caretRef, enable
     let lineTopsCache: LineTopsCache | null = null
 
     function getAnchorElements(): AnchorElement[] {
-      anchorElements ??= collectAnchorElements(preview!)
+      if (!anchorElements) {
+        anchorElements = collectAnchorElements(preview!)
+      }
       return anchorElements
     }
 
