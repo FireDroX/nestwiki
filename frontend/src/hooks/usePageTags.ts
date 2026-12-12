@@ -13,11 +13,7 @@ export function usePageTags(pageId: string | undefined): UsePageTagsResult {
   const [loadedForId, setLoadedForId] = useState<string | undefined>(undefined)
 
   useEffect(() => {
-    if (!pageId) {
-      setTags([])
-      setLoadedForId(undefined)
-      return
-    }
+    if (!pageId) return
 
     let cancelled = false
 
@@ -37,6 +33,8 @@ export function usePageTags(pageId: string | undefined): UsePageTagsResult {
       cancelled = true
     }
   }, [pageId])
+
+  if (!pageId) return { tags: [], status: 'ready' }
 
   const status: PageTagsStatus = pageId === loadedForId ? 'ready' : 'loading'
 

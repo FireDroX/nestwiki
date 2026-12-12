@@ -11,15 +11,18 @@ export function PageTreeProvider({ children }: { children: ReactNode }) {
   const [tree, setTree] = useState<PageTreeNode[]>([])
   const [status, setStatus] = useState<PageTreeStatus>('loading')
 
-  const refresh = useCallback(async () => {
-    try {
-      const nodes = await getTree()
-      setTree(nodes)
-      setStatus('success')
-    } catch {
-      setStatus('error')
-    }
-  }, [])
+  const refresh = useCallback(
+    () =>
+      getTree()
+        .then((nodes) => {
+          setTree(nodes)
+          setStatus('success')
+        })
+        .catch(() => {
+          setStatus('error')
+        }),
+    [],
+  )
 
   useEffect(() => {
     if (authStatus === 'loading') {

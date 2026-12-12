@@ -21,15 +21,17 @@ function useLockoutCountdown() {
 
   useEffect(() => {
     if (secondsRemaining === null) return
-    if (secondsRemaining <= 0) {
-      setSecondsRemaining(null)
-      return
-    }
-    const timer = setTimeout(() => setSecondsRemaining((s) => (s ?? 0) - 1), 1000)
+    const timer = setTimeout(
+      () => setSecondsRemaining((s) => (s === null || s - 1 <= 0 ? null : s - 1)),
+      1000,
+    )
     return () => clearTimeout(timer)
   }, [secondsRemaining])
 
-  return { secondsRemaining, setSecondsRemaining }
+  return {
+    secondsRemaining: secondsRemaining !== null && secondsRemaining > 0 ? secondsRemaining : null,
+    setSecondsRemaining,
+  }
 }
 
 function LoginForm({ redirectTo }: { redirectTo: string | null }) {

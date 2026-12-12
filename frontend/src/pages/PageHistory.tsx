@@ -28,8 +28,11 @@ export function PageHistory() {
   const { canOnPage } = usePermissions()
   const versions = useVersions(page?.id)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [diffChanges, setDiffChanges] = useState<DiffChange[] | null>(null)
-  const [diffStatus, setDiffStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [diffOutcome, setDiffOutcome] = useState<{
+    key: string
+    changes: DiffChange[] | null
+    status: 'idle' | 'error'
+  } | null>(null)
 
   const canRestore = canOnPage(page, 'page.restore_version')
 
@@ -54,31 +57,42 @@ export function PageHistory() {
     })
   }
 
+  const diffKey =
+    page && selectedVersions.length === 2
+      ? `${page.id}:${selectedVersions[0].id}:${selectedVersions[1].id}`
+      : null
+
+  if (diffKey === null && diffOutcome !== null) {
+    setDiffOutcome(null)
+  }
+
+  const diffChanges = diffOutcome?.changes ?? null
+  const diffStatus: 'idle' | 'loading' | 'error' =
+    diffKey === null ? 'idle' : diffOutcome?.key === diffKey ? diffOutcome.status : 'loading'
+
   useEffect(() => {
-    if (!page || selectedVersions.length !== 2) {
-      setDiffChanges(null)
-      setDiffStatus('idle')
-      return
-    }
+    if (!page || diffKey === null || selectedVersions.length !== 2) return
 
     let cancelled = false
-    setDiffStatus('loading')
 
     diffVersions(page.id, selectedVersions[0].id, selectedVersions[1].id)
       .then((result) => {
         if (cancelled) return
-        setDiffChanges(result.changes)
-        setDiffStatus('idle')
+        setDiffOutcome({ key: diffKey, changes: result.changes, status: 'idle' })
       })
       .catch(() => {
         if (cancelled) return
-        setDiffStatus('error')
+        setDiffOutcome((previous) => ({
+          key: diffKey,
+          changes: previous?.changes ?? null,
+          status: 'error',
+        }))
       })
 
     return () => {
       cancelled = true
     }
-  }, [page, selectedVersions])
+  }, [page, selectedVersions, diffKey])
 
   if (status === 'loading') {
     return (

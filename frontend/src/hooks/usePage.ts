@@ -10,48 +10,45 @@ export interface UsePageResult {
   refresh: () => Promise<void>
 }
 
+interface PageOutcome {
+  key: string
+  status: Exclude<PageStatus, 'loading'>
+  page: PageDetail | null
+}
+
 export function usePage(pathSegments: string[]): UsePageResult {
-  const [status, setStatus] = useState<PageStatus>('loading')
-  const [page, setPage] = useState<PageDetail | null>(null)
+  const [outcome, setOutcome] = useState<PageOutcome | null>(null)
   const pathKey = pathSegments.join('/')
   const requestIdRef = useRef(0)
 
-  const load = useCallback(async () => {
+  const load = useCallback((): Promise<void> => {
     const requestId = ++requestIdRef.current
 
-    if (!pathKey) {
-      setStatus('notFound')
-      setPage(null)
-      return
-    }
+    if (!pathKey) return Promise.resolve()
 
-    setStatus('loading')
-    setPage(null)
-
-    try {
-      const result = await getPageByPath(pathKey.split('/'))
-      if (requestId !== requestIdRef.current) return
-      setPage(result)
-      setStatus('success')
-    } catch (error: unknown) {
-      if (requestId !== requestIdRef.current) return
-      if (isAxiosError(error)) {
-        if (error.response?.status === 404) {
-          setStatus('notFound')
-          return
-        }
-        if (error.response?.status === 403) {
-          setStatus('forbidden')
-          return
-        }
-      }
-      setStatus('error')
-    }
+    return getPageByPath(pathKey.split('/'))
+      .then((result) => {
+        if (requestId !== requestIdRef.current) return
+        setOutcome({ key: pathKey, status: 'success', page: result })
+      })
+      .catch((error: unknown) => {
+        if (requestId !== requestIdRef.current) return
+        const httpStatus = isAxiosError(error) ? error.response?.status : undefined
+        const status = httpStatus === 404 ? 'notFound' : httpStatus === 403 ? 'forbidden' : 'error'
+        setOutcome({ key: pathKey, status, page: null })
+      })
   }, [pathKey])
 
   useEffect(() => {
     void load()
   }, [load])
 
-  return { status, page, refresh: load }
+  const refresh = useCallback(async () => {
+    setOutcome(null)
+    await load()
+  }, [load])
+
+  if (!pathKey) return { status: 'notFound', page: null, refresh }
+  if (outcome?.key !== pathKey) return { status: 'loading', page: null, refresh }
+  return { status: outcome.status, page: outcome.page, refresh }
 }

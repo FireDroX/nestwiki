@@ -14,23 +14,38 @@ export interface UseCommentsResult {
 
 export function useComments(pageId: string | undefined): UseCommentsResult {
   const [comments, setComments] = useState<Comment[]>([])
-  const [status, setStatus] = useState<CommentsStatus>('loading')
+  const [outcome, setOutcome] = useState<{ pageId: string; status: 'ready' | 'error' } | null>(
+    null,
+  )
+  const [reloading, setReloading] = useState(false)
+
+  const status: CommentsStatus =
+    reloading || !pageId || outcome?.pageId !== pageId ? 'loading' : outcome.status
+
+  const fetchComments = useCallback((): Promise<void> => {
+    if (!pageId) return Promise.resolve()
+    return listComments(pageId)
+      .then((result) => {
+        setComments(result)
+        setOutcome({ pageId, status: 'ready' })
+      })
+      .catch(() => {
+        setOutcome({ pageId, status: 'error' })
+      })
+      .finally(() => {
+        setReloading(false)
+      })
+  }, [pageId])
 
   const reload = useCallback(async () => {
     if (!pageId) return
-    setStatus('loading')
-    try {
-      const result = await listComments(pageId)
-      setComments(result)
-      setStatus('ready')
-    } catch {
-      setStatus('error')
-    }
-  }, [pageId])
+    setReloading(true)
+    await fetchComments()
+  }, [pageId, fetchComments])
 
   useEffect(() => {
-    void reload()
-  }, [reload])
+    void fetchComments()
+  }, [fetchComments])
 
   useEffect(() => {
     if (!pageId) return

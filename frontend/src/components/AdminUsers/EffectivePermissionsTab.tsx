@@ -22,24 +22,23 @@ function flattenPageTitles(nodes: PageTreeNode[]): Map<string, string> {
 export function EffectivePermissionsTab({ userId }: EffectivePermissionsTabProps) {
   const { t } = useTranslation()
   const { tree } = usePageTree()
-  const [explanation, setExplanation] = useState<UserEffectivePermissions | null>(null)
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [outcome, setOutcome] = useState<{
+    userId: string
+    explanation: UserEffectivePermissions | null
+  } | null>(null)
   const titleById = useMemo(() => flattenPageTitles(tree), [tree])
 
   useEffect(() => {
-    setStatus('loading')
     getEffectivePermissions(userId)
-      .then((result) => {
-        setExplanation(result)
-        setStatus('ready')
-      })
-      .catch(() => setStatus('error'))
+      .then((result) => setOutcome({ userId, explanation: result }))
+      .catch(() => setOutcome({ userId, explanation: null }))
   }, [userId])
 
-  if (status === 'loading') {
+  if (outcome?.userId !== userId) {
     return <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
   }
-  if (status === 'error' || !explanation) {
+  const { explanation } = outcome
+  if (!explanation) {
     return <p className="text-sm text-destructive">{t('admin.users.effectivePermissionsLoadError')}</p>
   }
 

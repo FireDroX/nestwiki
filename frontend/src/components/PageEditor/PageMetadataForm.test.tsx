@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import type { PageTreeNode } from '#api/pages'
 import { PageTreeContext } from '#hooks/usePageTree'
 import type { PageMetadataFormValues } from '#schemas/page-metadata.schema'
@@ -21,10 +21,12 @@ function Harness({ mode = 'create', tree = [], parentId = null, ...linkProps }: 
     defaultValues: { title: '', slug: '', visibility: 'public', parentId },
   })
 
+  const visibility = useWatch({ control, name: 'visibility' })
+
   return (
     <PageTreeContext.Provider value={{ tree, status: 'success', refresh: async () => {} }}>
       <PageMetadataForm mode={mode} control={control} setValue={setValue} watch={watch} {...linkProps} />
-      <output data-testid="visibility">{watch('visibility')}</output>
+      <output data-testid="visibility">{visibility}</output>
     </PageTreeContext.Provider>
   )
 }
