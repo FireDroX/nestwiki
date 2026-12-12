@@ -152,9 +152,8 @@ export function PageView() {
     } catch (error) {
       toast.error(extractErrorMessage(error))
       await refreshTree()
-    } finally {
-      setIsDeleting(false)
     }
+    setIsDeleting(false)
   }
 
   if (status === 'loading') {

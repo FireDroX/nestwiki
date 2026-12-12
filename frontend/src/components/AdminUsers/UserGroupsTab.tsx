@@ -31,9 +31,8 @@ export function UserGroupsTab({ user, onUpdated }: UserGroupsTabProps) {
       toast.success(t('admin.users.groupsUpdated'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('admin.users.groupsUpdateFailed')))
-    } finally {
-      setPending(false)
     }
+    setPending(false)
   }
 
   const groupById = new Map(allGroups.map((group) => [group.id, group]))

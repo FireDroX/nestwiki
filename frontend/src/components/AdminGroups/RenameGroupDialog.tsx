@@ -51,9 +51,8 @@ export function RenameGroupDialog({ groupId, currentName, currentDescription, on
       toast.success(t('admin.groups.renamed'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('admin.groups.renameFailed')))
-    } finally {
-      setSaving(false)
     }
+    setSaving(false)
   }
 
   return (

@@ -239,6 +239,7 @@ export function PageEditor() {
         } else {
           setSaveError(t('pageEditor.conflict.unavailable'))
         }
+        setIsSaving(false)
         return
       }
 
@@ -249,9 +250,8 @@ export function PageEditor() {
       navigate(returnPath)
     } catch (error) {
       setSaveError(extractErrorMessage(error))
-    } finally {
-      setIsSaving(false)
     }
+    setIsSaving(false)
   }
 
   function handleCancel() {

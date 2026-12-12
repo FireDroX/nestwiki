@@ -44,9 +44,8 @@ export function WebhookDeliveryDialog({ delivery, webhookEnabled, onClose, onRed
       toast.success(t('admin.webhooks.log.redelivered'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('admin.webhooks.log.redeliverFailed')))
-    } finally {
-      setPending(false)
     }
+    setPending(false)
   }
 
   return (

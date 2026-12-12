@@ -46,9 +46,8 @@ export function GlobalPermissionsTab({ permissions, onSave }: GlobalPermissionsT
       toast.success(t('admin.groups.permissionsSaved'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('admin.groups.permissionsSaveFailed')))
-    } finally {
-      setSaving(false)
     }
+    setSaving(false)
   }
 
   return (

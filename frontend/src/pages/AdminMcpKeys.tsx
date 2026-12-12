@@ -57,9 +57,8 @@ export function AdminMcpKeys() {
       toast.success(t('admin.mcpKeys.revoked'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('admin.mcpKeys.revokeFailed')))
-    } finally {
-      setPendingKeyId(null)
     }
+    setPendingKeyId(null)
   }
 
   return (

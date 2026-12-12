@@ -27,9 +27,11 @@ export function CommentForm({ initialValue = '', submitLabel, autoFocus, onSubmi
     try {
       await onSubmit(trimmed)
       setContent('')
-    } finally {
+    } catch (error) {
       setPending(false)
+      throw error
     }
+    setPending(false)
   }
 
   return (

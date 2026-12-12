@@ -46,9 +46,8 @@ export function Trash() {
       await refreshTree()
     } catch (error) {
       toast.error(extractErrorMessage(error))
-    } finally {
-      setPendingId(null)
     }
+    setPendingId(null)
   }
 
   return (

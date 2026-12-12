@@ -101,9 +101,8 @@ export function PageAccessTreeSelector({ subject, readOnly = false, inheritedRul
       await fn()
     } catch (error) {
       toast.error(extractErrorMessage(error, t('pageAccessTree.actionFailed')))
-    } finally {
-      setPendingKey(null)
     }
+    setPendingKey(null)
   }
 
   const wholeWikiRule = ownRuleForNode(rules, null, 'subtree')

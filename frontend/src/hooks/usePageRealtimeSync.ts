@@ -33,7 +33,8 @@ export function usePageRealtimeSync(
     let latestRequest = 0
 
     async function previewMerge(currentPageId: string) {
-      const request = ++latestRequest
+      latestRequest += 1
+      const request = latestRequest
       const baseVersionId = optionsRef.current.getBaseVersionId()
       const content = optionsRef.current.getContent()
 

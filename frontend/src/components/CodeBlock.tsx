@@ -9,17 +9,20 @@ interface CodeBlockProps {
   className?: string
 }
 
+async function highlight(code: string, language: string): Promise<string> {
+  const { codeToHtml } = await import('shiki')
+  return codeToHtml(code, { lang: language, theme: SHIKI_THEME }).catch(() =>
+    codeToHtml(code, { lang: 'text', theme: SHIKI_THEME }),
+  )
+}
+
 export function CodeBlock({ language, code, className }: CodeBlockProps) {
   const [html, setHtml] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
 
-    import('shiki').then(({ codeToHtml }) =>
-      codeToHtml(code, { lang: language, theme: SHIKI_THEME }).catch(() =>
-        codeToHtml(code, { lang: 'text', theme: SHIKI_THEME }),
-      ),
-    ).then((result) => {
+    highlight(code, language).then((result) => {
       if (!cancelled) setHtml(result)
     })
 

@@ -85,9 +85,8 @@ export function AddPageAccessRuleDialog({
       handleOpenChange(false)
     } catch (error) {
       toast.error(extractErrorMessage(error, t('pageAccessPanel.ruleCreateFailed')))
-    } finally {
-      setSubmitting(false)
     }
+    setSubmitting(false)
   }
 
   const selectableActions = PAGE_ACTIONS.filter((action) => availableActions.includes(action))

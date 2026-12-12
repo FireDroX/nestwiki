@@ -109,9 +109,8 @@ export function MediaLibraryPicker({ pageId, canUpload, canDelete, onInsert }: M
       setPage(page + 1)
     } catch (error) {
       toast.error(extractErrorMessage(error, t('mediaLibrary.loadFailed')))
-    } finally {
-      setLoadingMore(false)
     }
+    setLoadingMore(false)
   }
 
   function handleOpenChange(next: boolean) {

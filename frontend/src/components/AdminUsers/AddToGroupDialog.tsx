@@ -58,9 +58,8 @@ export function AddToGroupDialog({ open, onOpenChange, userIds, onDone }: AddToG
       onDone()
     } catch (error) {
       toast.error(extractErrorMessage(error, t('admin.users.addToGroupFailed')))
-    } finally {
-      setSubmitting(false)
     }
+    setSubmitting(false)
   }
 
   return (
