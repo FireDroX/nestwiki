@@ -56,27 +56,48 @@ describe('renderPdfPages', () => {
     expect(pdfjs.getDocument).not.toHaveBeenCalled()
   })
 
-  it('renders one document at a time', async () => {
-    let releaseFirst: () => void = () => {}
-    const firstPage = {
+  it('renders at most two documents at a time', async () => {
+    const releases: Array<() => void> = []
+    const pendingPage = {
       getViewport: () => ({ width: 100, height: 200 }),
-      render: () => ({ promise: new Promise<void>((resolve) => (releaseFirst = resolve)) }),
+      render: () => ({ promise: new Promise<void>((resolve) => releases.push(resolve)), cancel: vi.fn() }),
       cleanup,
     }
-    pdfjs.getDocument.mockReturnValueOnce({
-      promise: Promise.resolve({ numPages: 1, getPage: () => Promise.resolve(firstPage) }),
+    const pendingDocument = () => ({
+      promise: Promise.resolve({ numPages: 1, getPage: () => Promise.resolve(pendingPage) }),
       destroy,
     })
+    pdfjs.getDocument.mockReturnValueOnce(pendingDocument()).mockReturnValueOnce(pendingDocument())
 
     const first = renderPdfPages('http://localhost:3000/api/media/1/raw')
     const second = renderPdfPages('http://localhost:3000/api/media/2/raw')
-    await vi.waitFor(() => expect(pdfjs.getDocument).toHaveBeenCalledTimes(1))
+    const third = renderPdfPages('http://localhost:3000/api/media/3/raw')
+    await vi.waitFor(() => expect(releases).toHaveLength(2))
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(pdfjs.getDocument).toHaveBeenCalledTimes(1)
-
-    releaseFirst()
-    await expect(first).resolves.toHaveLength(1)
-    await expect(second).resolves.toHaveLength(3)
     expect(pdfjs.getDocument).toHaveBeenCalledTimes(2)
+
+    releases[0]()
+    await expect(first).resolves.toHaveLength(1)
+    await expect(third).resolves.toHaveLength(3)
+    releases[1]()
+    await expect(second).resolves.toHaveLength(1)
+  })
+
+  it('cancels a stalled download on abort and frees its slot', async () => {
+    const stalledDestroy = vi.fn(() => Promise.resolve())
+    pdfjs.getDocument.mockReturnValueOnce({
+      promise: new Promise(() => {}),
+      destroy: stalledDestroy,
+    })
+    const controller = new AbortController()
+
+    const stalled = renderPdfPages('http://localhost:3000/api/media/1/raw', controller.signal)
+    await vi.waitFor(() => expect(pdfjs.getDocument).toHaveBeenCalledTimes(1))
+    controller.abort()
+
+    await expect(stalled).rejects.toThrow()
+    expect(stalledDestroy).toHaveBeenCalled()
+    await expect(renderPdfPages('http://localhost:3000/api/media/2/raw')).resolves.toHaveLength(3)
+    await expect(renderPdfPages('http://localhost:3000/api/media/3/raw')).resolves.toHaveLength(3)
   })
 })
