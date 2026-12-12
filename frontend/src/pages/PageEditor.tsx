@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
@@ -63,6 +63,7 @@ export function PageEditor() {
   const { status, page } = usePage(pathSegments)
   const { tree, refresh } = usePageTree()
   const editor = useEditorState()
+  const { reset: resetEditor } = editor
   const editorRef = useRef<MarkdownEditorHandle>(null)
   const handleImageUpload = useFileUpload(editorRef, page?.id)
   const handleAttachmentUpload = useFileUpload(editorRef, page?.id)
@@ -93,20 +94,22 @@ export function PageEditor() {
       })()
     : initialReturnPath
 
-  const resetEditor = useEffectEvent(editor.reset)
-  const syncParentId = useEffectEvent(setCurrentParentId)
-  const syncCommentsEnabled = useEffectEvent(setCommentsEnabledState)
-  const syncBaseVersionId = useEffectEvent(setBaseVersionId)
+  const [syncedPage, setSyncedPage] = useState(page)
+  if (page !== syncedPage) {
+    setSyncedPage(page)
+    if (page) {
+      setCurrentParentId(page.parentId)
+      setCommentsEnabledState(page.commentsEnabled)
+      setBaseVersionId(page.currentVersionId)
+    }
+  }
 
   useEffect(() => {
     if (page) {
       resetEditor(page.title, page.content)
       reset({ title: page.title, slug: page.slug, visibility: page.visibility, parentId: page.parentId })
-      syncParentId(page.parentId)
-      syncCommentsEnabled(page.commentsEnabled)
-      syncBaseVersionId(page.currentVersionId)
     }
-  }, [page, reset])
+  }, [page, resetEditor, reset])
 
   usePageRealtimeSync(page?.id, {
     getBaseVersionId: () => baseVersionId,

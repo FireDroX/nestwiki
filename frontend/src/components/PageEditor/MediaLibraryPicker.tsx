@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Images, Paperclip, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
@@ -61,40 +61,69 @@ export function MediaLibraryPicker({ pageId, canUpload, canDelete, onInsert }: M
   const [items, setItems] = useState<AttachmentDto[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
+  const requestKey = `${debouncedSearch}\u0000${type}`
+  const loading = loadingMore || (open && loadedKey !== requestKey)
 
-  function loadPage(pageNum: number, replace: boolean) {
-    return listMediaLibrary({
-      search: debouncedSearch || undefined,
-      type: type === 'all' ? undefined : type,
-      page: pageNum,
-      limit: PAGE_SIZE,
-    })
-      .then((result) => {
-        setItems((prev) => (replace ? result.items : [...prev, ...result.items]))
-        setTotal(result.total)
-        setPage(pageNum)
-      })
-      .catch((error) => {
-        toast.error(extractErrorMessage(error, t('mediaLibrary.loadFailed')))
-      })
-      .finally(() => setLoading(false))
-  }
-
-  const markLoading = useEffectEvent(setLoading)
-  const loadFirstPage = useEffectEvent(loadPage)
+  const fetchPage = useCallback(
+    (pageNum: number) =>
+      listMediaLibrary({
+        search: debouncedSearch || undefined,
+        type: type === 'all' ? undefined : type,
+        page: pageNum,
+        limit: PAGE_SIZE,
+      }),
+    [debouncedSearch, type],
+  )
 
   useEffect(() => {
     if (!open) {
       return
     }
-    markLoading(true)
-    loadFirstPage(1, true)
-  }, [open, debouncedSearch, type])
+    let cancelled = false
+    fetchPage(1)
+      .then((result) => {
+        if (cancelled) return
+        setItems(result.items)
+        setTotal(result.total)
+        setPage(1)
+      })
+      .catch((error) => {
+        if (!cancelled) toast.error(extractErrorMessage(error, t('mediaLibrary.loadFailed')))
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedKey(requestKey)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open, fetchPage, requestKey, t])
+
+  async function handleLoadMore() {
+    setLoadingMore(true)
+    try {
+      const result = await fetchPage(page + 1)
+      setItems((prev) => [...prev, ...result.items])
+      setTotal(result.total)
+      setPage(page + 1)
+    } catch (error) {
+      toast.error(extractErrorMessage(error, t('mediaLibrary.loadFailed')))
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next)
+    if (!next) {
+      setLoadedKey(null)
+    }
+  }
 
   function handleInsert(item: AttachmentDto) {
     onInsert(toMarkdown(item))
-    setOpen(false)
+    handleOpenChange(false)
   }
 
   function handleUploaded(item: AttachmentDto) {
@@ -113,7 +142,7 @@ export function MediaLibraryPicker({ pageId, canUpload, canDelete, onInsert }: M
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button type="button" variant="ghost" size="icon-sm" title={t('mediaLibrary.openButton')}>
           <Images />
@@ -216,10 +245,7 @@ export function MediaLibraryPicker({ pageId, canUpload, canDelete, onInsert }: M
                 type="button"
                 variant="outline"
                 disabled={loading}
-                onClick={() => {
-                  setLoading(true)
-                  loadPage(page + 1, false)
-                }}
+                onClick={handleLoadMore}
               >
                 {t('mediaLibrary.loadMore')}
               </Button>

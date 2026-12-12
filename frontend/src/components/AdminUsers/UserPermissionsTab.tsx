@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { Checkbox } from '#components/ui/checkbox'
@@ -28,12 +28,16 @@ export function UserPermissionsTab({ user, onUpdated }: UserPermissionsTabProps)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  const syncSelected = useEffectEvent(setSelected)
-  const readDirectPermissions = useEffectEvent(() => user.directPermissions)
+  const userId = user.id
+
+  const [prevUserId, setPrevUserId] = useState(userId)
+  if (userId !== prevUserId) {
+    setPrevUserId(userId)
+    setSelected(new Set(user.directPermissions))
+  }
 
   useEffect(() => {
-    syncSelected(new Set(readDirectPermissions()))
-    getEffectivePermissions(user.id)
+    getEffectivePermissions(userId)
       .then((explanation) => {
         const map = new Map<GlobalPermission, string[]>()
         for (const entry of explanation.globalPermissions) {
@@ -48,7 +52,7 @@ export function UserPermissionsTab({ user, onUpdated }: UserPermissionsTabProps)
         setLoaded(true)
       })
       .catch(() => setLoaded(true))
-  }, [user.id])
+  }, [userId])
 
   const dirty =
     selected.size !== user.directPermissions.length || user.directPermissions.some((permission) => !selected.has(permission))
