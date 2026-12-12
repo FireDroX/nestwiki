@@ -84,10 +84,9 @@ describe('renderPdfPages', () => {
   })
 
   it('cancels a stalled download on abort and frees its slot', async () => {
-    let failLoad: (error: Error) => void = () => {}
-    const stalledDestroy = vi.fn(() => failLoad(new Error('destroyed')))
+    const stalledDestroy = vi.fn(() => Promise.resolve())
     pdfjs.getDocument.mockReturnValueOnce({
-      promise: new Promise((_, reject) => (failLoad = reject)),
+      promise: new Promise(() => {}),
       destroy: stalledDestroy,
     })
     const controller = new AbortController()

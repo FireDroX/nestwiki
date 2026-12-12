@@ -33,6 +33,21 @@ function abortError(signal?: AbortSignal): unknown {
   return signal?.reason ?? new DOMException('Aborted', 'AbortError')
 }
 
+function untilAborted<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) {
+    return promise
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(abortError(signal))
+    if (signal.aborted) {
+      onAbort()
+      return
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort))
+  })
+}
+
 function acquireRenderSlot(signal?: AbortSignal): Promise<void> {
   signal?.throwIfAborted()
   if (activeRenders < MAX_CONCURRENT_RENDERS) {
@@ -87,18 +102,18 @@ async function renderDocument(url: string, signal?: AbortSignal): Promise<string
   }
   signal?.addEventListener('abort', stop, { once: true })
   try {
-    const pdf = await loadingTask.promise
+    const pdf = await untilAborted(loadingTask.promise, signal)
     const images: string[] = []
     for (let number = 1; number <= pdf.numPages; number += 1) {
       signal?.throwIfAborted()
-      const page = await pdf.getPage(number)
+      const page = await untilAborted(pdf.getPage(number), signal)
       const viewport = page.getViewport({ scale: PDF_PRINT_SCALE })
       const canvas = document.createElement('canvas')
       canvas.width = Math.ceil(viewport.width)
       canvas.height = Math.ceil(viewport.height)
       try {
         renderTask = page.render({ canvas, viewport })
-        await renderTask.promise
+        await untilAborted(renderTask.promise, signal)
         images.push(canvas.toDataURL('image/png'))
       } finally {
         renderTask = null
