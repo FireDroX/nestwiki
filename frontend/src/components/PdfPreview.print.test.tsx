@@ -31,6 +31,7 @@ describe('PdfPreview', () => {
 
     expect(container.querySelector('[data-print-pending]')).not.toBeNull()
     expect(container.querySelector('iframe')).toBeNull()
+    expect(screen.getByRole('link').getAttribute('href')).toBe(URL)
 
     await act(async () => finish(['data:1', 'data:2', 'data:3', 'data:4', 'data:5']))
     expect(container.querySelectorAll('img')).toHaveLength(5)
@@ -43,10 +44,9 @@ describe('PdfPreview', () => {
     act(() => setPrintMode(true))
     const { container } = render(<PdfPreview url={URL} filename="report.pdf" interactive />)
 
-    const link = await screen.findByRole('link')
-    expect(link.getAttribute('href')).toBe(URL)
+    await vi.waitFor(() => expect(container.querySelector('[data-print-pending]')).toBeNull())
+    expect(screen.getByRole('link').getAttribute('href')).toBe(URL)
     expect(screen.getByText('report.pdf')).toBeTruthy()
-    expect(container.querySelector('[data-print-pending]')).toBeNull()
     expect(container.querySelector('iframe')).toBeNull()
   })
 
