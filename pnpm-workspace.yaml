@@ -19,3 +19,5 @@ overrides:
   '@ts-morph/common>minimatch': 11.0.10
   '@nestjs/cli>minimatch': 11.0.10
   'engine.io-client>ws': 8.23.1
+ignoredOptionalDependencies:
+  - '@napi-rs/canvas'

@@ -2,6 +2,10 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.7.3 — 2026-12-12
+
+- Corrigé : l'export en PDF d'une page ou d'une sous-arborescence inclut désormais toutes les pages des PDF intégrés, et non plus seulement un aperçu de la première. Si un PDF ne peut pas être inclus, son nom et son lien s'affichent à la place.
+
 ## 1.7.2 — 2026-12-12
 
 - Performance : l'interface évite désormais automatiquement les rendus inutiles, ce qui la rend plus réactive sur les écrans chargés (arborescence, éditeur, administration). Aucun changement de fonctionnement.

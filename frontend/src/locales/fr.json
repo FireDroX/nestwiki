@@ -107,7 +107,9 @@
     "loading": "Préparation de l'impression…",
     "error": "Impossible de préparer l'impression de ces pages.",
     "contents": "Sommaire",
-    "generatedOn": "Exporté le {{date}}"
+    "generatedOn": "Exporté le {{date}}",
+    "pdfPageAlt": "{{filename}} - page {{page}}",
+    "pdfUnavailable": "Ce PDF n'a pas pu être inclus dans l'impression. Ouvrez-le depuis ce lien :"
   },
   "pageView": {
     "history": "Historique",
