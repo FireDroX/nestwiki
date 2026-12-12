@@ -52,8 +52,7 @@ export class TypeormSearchRepository implements SearchRepository {
     limit: number,
     readablePageIds: string[] | null,
   ): Promise<{ items: SearchMatch[]; total: number }> {
-    const publicOnlyClause =
-      "p.is_published = true AND p.visibility = 'public'";
+    const publicOnlyClause = "p.visibility = 'public'";
     const visibilityClause =
       readablePageIds === null
         ? ''
