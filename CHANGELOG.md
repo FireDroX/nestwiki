@@ -2,6 +2,10 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.7.0 — 2026-12-12
+
+- Qualité : le code de l'interface respecte désormais les règles de React vérifiées à chaque modification, en préparation d'un rendu plus rapide. Aucun changement visible.
+
 ## 1.6.4 — 2026-12-05
 
 - Dépendances : correctifs de sécurité pour `dompurify` 3.5.1 (utilisé par les diagrammes Mermaid), `cross-spawn` 7.1.2, `engine.io` 6.6.13 et `ws` 8.23.1 (temps réel), et `minimatch` 11.0.10.

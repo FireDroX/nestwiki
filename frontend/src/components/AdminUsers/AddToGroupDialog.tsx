@@ -29,9 +29,15 @@ export function AddToGroupDialog({ open, onOpenChange, userIds, onDone }: AddToG
   const [groupId, setGroupId] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  const [wasOpen, setWasOpen] = useState(open)
+
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setGroupId('')
+  }
+
   useEffect(() => {
     if (!open) return
-    setGroupId('')
     listGroups()
       .then(setGroups)
       .catch(() => setGroups([]))

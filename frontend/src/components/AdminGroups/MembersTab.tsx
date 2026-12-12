@@ -31,19 +31,17 @@ export function MembersTab({ members, pending, onChange }: MembersTabProps) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<AdminUser[]>([])
 
-  useEffect(() => {
-    if (!pickerOpen) {
-      setQuery('')
-      setResults([])
-    }
-  }, [pickerOpen])
+  const trimmed = query.trim()
+
+  if (!pickerOpen && query !== '') {
+    setQuery('')
+  }
+  if (!trimmed && results.length > 0) {
+    setResults([])
+  }
 
   useEffect(() => {
-    const trimmed = query.trim()
-    if (!trimmed) {
-      setResults([])
-      return
-    }
+    if (!trimmed) return
     let cancelled = false
     const timeout = setTimeout(() => {
       listUsers({ limit: SEARCH_LIMIT, search: trimmed })
@@ -58,7 +56,7 @@ export function MembersTab({ members, pending, onChange }: MembersTabProps) {
       cancelled = true
       clearTimeout(timeout)
     }
-  }, [query])
+  }, [trimmed])
 
   const memberIds = new Set(members.map((member) => member.id))
   const pickableResults = results.filter((user) => !memberIds.has(user.id))

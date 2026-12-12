@@ -23,24 +23,32 @@ export function useUserComments(userId: string, enabled: boolean): UseUserCommen
   const [comments, setComments] = useState<AdminUserComment[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
-  const [status, setStatus] = useState<UserCommentsStatus>('loading')
+  const [outcome, setOutcome] = useState<{ userId: string; status: UserCommentsStatus } | null>(
+    null,
+  )
+  const [reloading, setReloading] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [pending, setPending] = useState(false)
 
+  const status: UserCommentsStatus =
+    reloading || outcome?.userId !== userId ? 'loading' : outcome.status
+
   const load = useCallback(
-    async (targetPage: number) => {
-      setStatus('loading')
-      try {
-        const result = await listUserComments(userId, targetPage, PAGE_SIZE)
-        setComments(result.items)
-        setTotal(result.total)
-        setPage(result.page)
-        setSelectedIds([])
-        setStatus('ready')
-      } catch {
-        setStatus('error')
-      }
-    },
+    (targetPage: number) =>
+      listUserComments(userId, targetPage, PAGE_SIZE)
+        .then((result) => {
+          setComments(result.items)
+          setTotal(result.total)
+          setPage(result.page)
+          setSelectedIds([])
+          setOutcome({ userId, status: 'ready' })
+        })
+        .catch(() => {
+          setOutcome({ userId, status: 'error' })
+        })
+        .finally(() => {
+          setReloading(false)
+        }),
     [userId],
   )
 
@@ -56,6 +64,7 @@ export function useUserComments(userId: string, enabled: boolean): UseUserCommen
   }
 
   function goToPage(target: number): void {
+    setReloading(true)
     void load(target)
   }
 
@@ -63,6 +72,7 @@ export function useUserComments(userId: string, enabled: boolean): UseUserCommen
     setPending(true)
     try {
       const count = await purgeUserComments(userId, selectedIds)
+      setReloading(true)
       await load(1)
       return count
     } finally {
@@ -74,6 +84,7 @@ export function useUserComments(userId: string, enabled: boolean): UseUserCommen
     setPending(true)
     try {
       const count = await purgeUserComments(userId)
+      setReloading(true)
       await load(1)
       return count
     } finally {

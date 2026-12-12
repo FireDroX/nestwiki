@@ -49,11 +49,9 @@ export function GlobalSearchCommand() {
     }
   }, [])
 
-  useEffect(() => {
-    if (!open) {
-      setQuery('')
-    }
-  }, [open])
+  if (!open && query !== '') {
+    setQuery('')
+  }
 
   function goToResult(result: SearchResult) {
     const path = buildPagePath(tree, result.pageId) ?? [result.slug]

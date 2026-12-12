@@ -38,30 +38,37 @@ export function PageAccessPanel({ pageId, availableActions, defaultOpen = false 
   const [open, setOpen] = useState(defaultOpen)
   const [addOpen, setAddOpen] = useState(false)
   const [rules, setRules] = useState<PageAccessRule[]>([])
-  const [status, setStatus] = useState<Status>('loading')
+  const [outcome, setOutcome] = useState<{ key: string; status: 'ready' | 'error' } | null>(null)
   const [pendingRuleId, setPendingRuleId] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
+
+  const requestKey = `${pageId}:${reloadToken}`
+  const status: Status = outcome?.key === requestKey ? outcome.status : 'loading'
 
   useEffect(() => {
     if (!open) return
     let cancelled = false
-    setStatus('loading')
     listPageAccessRules(pageId)
       .then((result) => {
         if (cancelled) return
         setRules(result)
-        setStatus('ready')
+        setOutcome({ key: requestKey, status: 'ready' })
       })
       .catch(() => {
-        if (!cancelled) setStatus('error')
+        if (!cancelled) setOutcome({ key: requestKey, status: 'error' })
       })
     return () => {
       cancelled = true
     }
-  }, [open, pageId, reloadToken])
+  }, [open, pageId, requestKey])
 
   function reload() {
     setReloadToken((token) => token + 1)
+  }
+
+  function handleOpenChange(next: boolean) {
+    if (next) reload()
+    setOpen(next)
   }
 
   async function handleActionsChange(rule: PageAccessRule, actions: PageAction[]) {
@@ -94,7 +101,7 @@ export function PageAccessPanel({ pageId, availableActions, defaultOpen = false 
   const inheritedRules = rules.filter((rule) => rule.inherited)
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetTrigger asChild>
         <Button variant="outline" size="sm">
           <Shield /> {t('pageAccessPanel.trigger')}
