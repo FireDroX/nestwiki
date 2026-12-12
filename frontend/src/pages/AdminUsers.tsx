@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { AdminNav } from '#components/AdminNav'
@@ -24,7 +24,7 @@ export function AdminUsers() {
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [groups, setGroups] = useState<GroupSummary[]>([])
-  const [settled, setSettled] = useState<{ key: string; ok: boolean } | null>(null)
+  const [status, setStatus] = useState<Status>('loading')
   const [pendingUserId, setPendingUserId] = useState<string | null>(null)
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
   const [filters, setFilters] = useState<UsersFiltersValue>({
@@ -48,42 +48,35 @@ export function AdminUsers() {
     return () => clearTimeout(timeout)
   }, [filters.search])
 
-  const filterKey = [debouncedSearch, filters.role, filters.groupId, filters.active].join('\u0000')
-  const [prevFilterKey, setPrevFilterKey] = useState(filterKey)
-  const [prevPage, setPrevPage] = useState(page)
-  const [prevFilters, setPrevFilters] = useState(filters)
-
-  let effectivePage = page
-  if (filterKey !== prevFilterKey) {
-    setPrevFilterKey(filterKey)
-    effectivePage = 1
-    setPage(1)
-  }
-  if (effectivePage !== prevPage || filters !== prevFilters) {
-    setPrevPage(effectivePage)
-    setPrevFilters(filters)
-    setSelectedUserIds([])
-  }
-
-  const requestKey = [page, filterKey, reloadToken].join('\u0000')
-  const status: Status = settled?.key !== requestKey ? 'loading' : settled.ok ? 'ready' : 'error'
+  const markLoading = useEffectEvent(setStatus)
+  const resetPage = useEffectEvent(setPage)
+  const clearSelection = useEffectEvent(setSelectedUserIds)
 
   useEffect(() => {
     let cancelled = false
+    markLoading('loading')
     listUsers({ page, limit: PAGE_LIMIT, search: debouncedSearch || undefined, role: filters.role, groupId: filters.groupId, active: filters.active })
       .then((result) => {
         if (cancelled) return
         setUsers(result.items)
         setTotal(result.total)
-        setSettled({ key: requestKey, ok: true })
+        setStatus('ready')
       })
       .catch(() => {
-        if (!cancelled) setSettled({ key: requestKey, ok: false })
+        if (!cancelled) setStatus('error')
       })
     return () => {
       cancelled = true
     }
-  }, [page, debouncedSearch, filters.role, filters.groupId, filters.active, reloadToken, requestKey])
+  }, [page, debouncedSearch, filters.role, filters.groupId, filters.active, reloadToken])
+
+  useEffect(() => {
+    resetPage(1)
+  }, [debouncedSearch, filters.role, filters.groupId, filters.active])
+
+  useEffect(() => {
+    clearSelection([])
+  }, [page, filters])
 
   function reload() {
     setReloadToken((token) => token + 1)
