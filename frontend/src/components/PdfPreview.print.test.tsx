@@ -50,7 +50,21 @@ describe('PdfPreview', () => {
     expect(container.querySelector('iframe')).toBeNull()
   })
 
-  it('keeps the clickable iframe in print mode', () => {
+  it('lets a click on the thumbnail reach the enclosing button', () => {
+    const onClick = vi.fn()
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const { container } = render(
+      <button type="button" onClick={onClick}>
+        <PdfPreview url={URL} filename="report.pdf" className="h-20" />
+      </button>,
+    )
+    act(() => container.querySelector<HTMLElement>('button > span')?.click())
+    expect(onClick).toHaveBeenCalledOnce()
+    expect(open).not.toHaveBeenCalled()
+    open.mockRestore()
+  })
+
+  it('keeps the thumbnail iframe in print mode', () => {
     act(() => setPrintMode(true))
     const { container } = render(<PdfPreview url={URL} filename="report.pdf" className="h-20" />)
     expect(container.querySelector('iframe')).not.toBeNull()

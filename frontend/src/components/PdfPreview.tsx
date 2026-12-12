@@ -21,18 +21,26 @@ export function PdfPreview({ url, filename, className, interactive = false }: Pd
   }
 
   if (failed) {
-    return (
-      <button
-        type="button"
-        onClick={openInNewTab}
-        title={filename}
-        className={cn(
-          'flex flex-col items-center justify-center gap-1 bg-muted p-2 text-muted-foreground',
-          className,
-        )}
-      >
+    const fallbackClassName = cn(
+      'flex flex-col items-center justify-center gap-1 bg-muted p-2 text-muted-foreground',
+      className,
+    )
+    const fallbackContent = (
+      <>
         <FileText className="size-8" />
         <span className="w-full truncate text-center text-xs">{filename}</span>
+      </>
+    )
+    if (!interactive) {
+      return (
+        <span title={filename} className={fallbackClassName}>
+          {fallbackContent}
+        </span>
+      )
+    }
+    return (
+      <button type="button" onClick={openInNewTab} title={filename} className={fallbackClassName}>
+        {fallbackContent}
       </button>
     )
   }
@@ -43,37 +51,26 @@ export function PdfPreview({ url, filename, className, interactive = false }: Pd
 
   if (interactive) {
     return (
-      <div title={filename} className={cn('block overflow-hidden', className)}>
+      <span title={filename} className={cn('block overflow-hidden', className)}>
         <iframe
           src={`${url}#toolbar=0&page=1`}
           title={filename}
           onError={() => setFailed(true)}
           className="h-full w-full border-0"
         />
-      </div>
+      </span>
     )
   }
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={openInNewTab}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          window.open(url, '_blank', 'noopener,noreferrer')
-        }
-      }}
-      title={filename}
-      className={cn('block cursor-pointer overflow-hidden', className)}
-    >
+    <span title={filename} className={cn('block overflow-hidden', className)}>
       <iframe
         src={`${url}#toolbar=0&page=1`}
         title={filename}
+        tabIndex={-1}
         onError={() => setFailed(true)}
         className="pointer-events-none h-full w-full border-0"
       />
-    </div>
+    </span>
   )
 }

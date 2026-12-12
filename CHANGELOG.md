@@ -5,6 +5,7 @@ All notable changes to NestWiki are documented here, newest first, one `## <vers
 ## 1.7.3 — 2026-12-12
 
 - Corrigé : l'export en PDF d'une page ou d'une sous-arborescence inclut désormais toutes les pages des PDF intégrés, et non plus seulement un aperçu de la première. Si un PDF ne peut pas être inclus, son nom et son lien s'affichent à la place.
+- Corrigé : dans la médiathèque de l'éditeur, cliquer sur un PDF l'insère dans la page au lieu de l'ouvrir dans un nouvel onglet.
 
 ## 1.7.2 — 2026-12-12
 

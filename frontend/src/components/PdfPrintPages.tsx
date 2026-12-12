@@ -35,7 +35,7 @@ export function PdfPrintPages({ url, filename }: PdfPrintPagesProps) {
 
   if (state.status === 'ready') {
     return (
-      <div data-slot="pdf-print" className="my-2 space-y-2">
+      <span data-slot="pdf-print" className="my-2 block space-y-2">
         {state.pages.map((page, index) => (
           <img
             key={index}
@@ -44,13 +44,13 @@ export function PdfPrintPages({ url, filename }: PdfPrintPagesProps) {
             className="block h-auto w-full"
           />
         ))}
-      </div>
+      </span>
     )
   }
 
   const pending = state.status === 'loading'
   return (
-    <div
+    <span
       data-slot="pdf-print"
       data-print-pending={pending ? '' : undefined}
       className="my-2 flex flex-col gap-1 rounded-md border p-3 text-sm"
@@ -67,6 +67,6 @@ export function PdfPrintPages({ url, filename }: PdfPrintPagesProps) {
           </a>
         </>
       )}
-    </div>
+    </span>
   )
 }
