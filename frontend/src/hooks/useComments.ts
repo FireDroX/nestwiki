@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createComment, deleteComment, listComments, updateComment, type Comment } from '#api/comments'
 import { getRealtimeSocket } from '#lib/realtime-client'
 
@@ -22,18 +22,23 @@ export function useComments(pageId: string | undefined): UseCommentsResult {
   const status: CommentsStatus =
     reloading || !pageId || outcome?.pageId !== pageId ? 'loading' : outcome.status
 
+  const latestRequestRef = useRef(0)
+
   const fetchComments = useCallback((): Promise<void> => {
     if (!pageId) return Promise.resolve()
+    const requestId = ++latestRequestRef.current
+    const isLatest = () => requestId === latestRequestRef.current
     return listComments(pageId)
       .then((result) => {
+        if (!isLatest()) return
         setComments(result)
         setOutcome({ pageId, status: 'ready' })
       })
       .catch(() => {
-        setOutcome({ pageId, status: 'error' })
+        if (isLatest()) setOutcome({ pageId, status: 'error' })
       })
       .finally(() => {
-        setReloading(false)
+        if (isLatest()) setReloading(false)
       })
   }, [pageId])
 

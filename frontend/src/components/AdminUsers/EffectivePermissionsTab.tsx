@@ -29,9 +29,17 @@ export function EffectivePermissionsTab({ userId }: EffectivePermissionsTabProps
   const titleById = useMemo(() => flattenPageTitles(tree), [tree])
 
   useEffect(() => {
+    let cancelled = false
     getEffectivePermissions(userId)
-      .then((result) => setOutcome({ userId, explanation: result }))
-      .catch(() => setOutcome({ userId, explanation: null }))
+      .then((result) => {
+        if (!cancelled) setOutcome({ userId, explanation: result })
+      })
+      .catch(() => {
+        if (!cancelled) setOutcome({ userId, explanation: null })
+      })
+    return () => {
+      cancelled = true
+    }
   }, [userId])
 
   if (outcome?.userId !== userId) {
