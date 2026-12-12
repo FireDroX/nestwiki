@@ -64,7 +64,6 @@ export function AdminUsers() {
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, debouncedSearch, filters.role, filters.groupId, filters.active, reloadToken])
 
   useEffect(() => {

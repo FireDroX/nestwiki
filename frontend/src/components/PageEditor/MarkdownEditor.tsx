@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -51,27 +52,30 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     const isSplit = useMediaQuery(DESKTOP_TABLE_QUERY)
     useEditorPreviewSync({ textareaRef, previewRef, caretRef, enabled: isSplit, content: debouncedValue })
 
-    function currentSelection(): Selection {
+    const currentSelection = useCallback((): Selection => {
       const textarea = textareaRef.current
       return {
         start: textarea?.selectionStart ?? value.length,
         end: textarea?.selectionEnd ?? value.length,
       }
-    }
+    }, [value.length])
 
-    function focusSelection(start: number, end: number) {
+    const focusSelection = useCallback((start: number, end: number) => {
       requestAnimationFrame(() => {
         const textarea = textareaRef.current
         textarea?.focus()
         textarea?.setSelectionRange(start, end)
       })
-    }
+    }, [])
 
-    function insertAtCursor(text: string) {
-      const { start, end } = currentSelection()
-      onChange(value.slice(0, start) + text + value.slice(end))
-      focusSelection(start + text.length, start + text.length)
-    }
+    const insertAtCursor = useCallback(
+      (text: string) => {
+        const { start, end } = currentSelection()
+        onChange(value.slice(0, start) + text + value.slice(end))
+        focusSelection(start + text.length, start + text.length)
+      },
+      [currentSelection, focusSelection, onChange, value],
+    )
 
     function wrapSelection(before: string, after: string = before) {
       const { start, end } = currentSelection()
@@ -101,8 +105,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           onChange(value.replace(search, replacement))
         },
       }),
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      [value, onChange],
+      [insertAtCursor, onChange, value],
     )
 
     useEffect(() => {

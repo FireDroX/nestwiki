@@ -63,6 +63,7 @@ export function PageEditor() {
   const { status, page } = usePage(pathSegments)
   const { tree, refresh } = usePageTree()
   const editor = useEditorState()
+  const { reset: resetEditor } = editor
   const editorRef = useRef<MarkdownEditorHandle>(null)
   const handleImageUpload = useFileUpload(editorRef, page?.id)
   const handleAttachmentUpload = useFileUpload(editorRef, page?.id)
@@ -95,14 +96,13 @@ export function PageEditor() {
 
   useEffect(() => {
     if (page) {
-      editor.reset(page.title, page.content)
+      resetEditor(page.title, page.content)
       reset({ title: page.title, slug: page.slug, visibility: page.visibility, parentId: page.parentId })
       setCurrentParentId(page.parentId)
       setCommentsEnabledState(page.commentsEnabled)
       setBaseVersionId(page.currentVersionId)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page])
+  }, [page, resetEditor, reset])
 
   usePageRealtimeSync(page?.id, {
     getBaseVersionId: () => baseVersionId,

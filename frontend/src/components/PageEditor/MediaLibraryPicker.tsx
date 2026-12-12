@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Images, Paperclip, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
@@ -63,7 +63,7 @@ export function MediaLibraryPicker({ pageId, canUpload, canDelete, onInsert }: M
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(false)
 
-  async function loadPage(pageNum: number, replace: boolean) {
+  const loadPage = useCallback(async (pageNum: number, replace: boolean) => {
     setLoading(true)
     try {
       const result = await listMediaLibrary({
@@ -80,15 +80,14 @@ export function MediaLibraryPicker({ pageId, canUpload, canDelete, onInsert }: M
     } finally {
       setLoading(false)
     }
-  }
+  }, [debouncedSearch, type, t])
 
   useEffect(() => {
     if (!open) {
       return
     }
     loadPage(1, true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, debouncedSearch, type])
+  }, [open, loadPage])
 
   function handleInsert(item: AttachmentDto) {
     onInsert(toMarkdown(item))
