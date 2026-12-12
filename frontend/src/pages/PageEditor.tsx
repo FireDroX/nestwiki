@@ -94,13 +94,20 @@ export function PageEditor() {
       })()
     : initialReturnPath
 
+  const [syncedPage, setSyncedPage] = useState(page)
+  if (page !== syncedPage) {
+    setSyncedPage(page)
+    if (page) {
+      setCurrentParentId(page.parentId)
+      setCommentsEnabledState(page.commentsEnabled)
+      setBaseVersionId(page.currentVersionId)
+    }
+  }
+
   useEffect(() => {
     if (page) {
       resetEditor(page.title, page.content)
       reset({ title: page.title, slug: page.slug, visibility: page.visibility, parentId: page.parentId })
-      setCurrentParentId(page.parentId)
-      setCommentsEnabledState(page.commentsEnabled)
-      setBaseVersionId(page.currentVersionId)
     }
   }, [page, resetEditor, reset])
 

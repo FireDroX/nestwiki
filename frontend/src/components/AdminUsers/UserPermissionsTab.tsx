@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { Checkbox } from '#components/ui/checkbox'
@@ -30,9 +30,14 @@ export function UserPermissionsTab({ user, onUpdated }: UserPermissionsTabProps)
 
   const userId = user.id
 
-  const syncFromUser = useEffectEvent((id: string) => {
+  const [prevUserId, setPrevUserId] = useState(userId)
+  if (userId !== prevUserId) {
+    setPrevUserId(userId)
     setSelected(new Set(user.directPermissions))
-    getEffectivePermissions(id)
+  }
+
+  useEffect(() => {
+    getEffectivePermissions(userId)
       .then((explanation) => {
         const map = new Map<GlobalPermission, string[]>()
         for (const entry of explanation.globalPermissions) {
@@ -47,10 +52,6 @@ export function UserPermissionsTab({ user, onUpdated }: UserPermissionsTabProps)
         setLoaded(true)
       })
       .catch(() => setLoaded(true))
-  })
-
-  useEffect(() => {
-    syncFromUser(userId)
   }, [userId])
 
   const dirty =

@@ -24,7 +24,7 @@ export function AdminUsers() {
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [groups, setGroups] = useState<GroupSummary[]>([])
-  const [status, setStatus] = useState<Status>('loading')
+  const [settled, setSettled] = useState<{ key: string; ok: boolean } | null>(null)
   const [pendingUserId, setPendingUserId] = useState<string | null>(null)
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
   const [filters, setFilters] = useState<UsersFiltersValue>({
@@ -48,31 +48,42 @@ export function AdminUsers() {
     return () => clearTimeout(timeout)
   }, [filters.search])
 
+  const filterKey = [debouncedSearch, filters.role, filters.groupId, filters.active].join('\u0000')
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey)
+  const [prevPage, setPrevPage] = useState(page)
+  const [prevFilters, setPrevFilters] = useState(filters)
+
+  let effectivePage = page
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey)
+    effectivePage = 1
+    setPage(1)
+  }
+  if (effectivePage !== prevPage || filters !== prevFilters) {
+    setPrevPage(effectivePage)
+    setPrevFilters(filters)
+    setSelectedUserIds([])
+  }
+
+  const requestKey = [page, filterKey, reloadToken].join('\u0000')
+  const status: Status = settled?.key !== requestKey ? 'loading' : settled.ok ? 'ready' : 'error'
+
   useEffect(() => {
     let cancelled = false
-    setStatus('loading')
     listUsers({ page, limit: PAGE_LIMIT, search: debouncedSearch || undefined, role: filters.role, groupId: filters.groupId, active: filters.active })
       .then((result) => {
         if (cancelled) return
         setUsers(result.items)
         setTotal(result.total)
-        setStatus('ready')
+        setSettled({ key: requestKey, ok: true })
       })
       .catch(() => {
-        if (!cancelled) setStatus('error')
+        if (!cancelled) setSettled({ key: requestKey, ok: false })
       })
     return () => {
       cancelled = true
     }
-  }, [page, debouncedSearch, filters.role, filters.groupId, filters.active, reloadToken])
-
-  useEffect(() => {
-    setPage(1)
-  }, [debouncedSearch, filters.role, filters.groupId, filters.active])
-
-  useEffect(() => {
-    setSelectedUserIds([])
-  }, [page, filters])
+  }, [page, debouncedSearch, filters.role, filters.groupId, filters.active, reloadToken, requestKey])
 
   function reload() {
     setReloadToken((token) => token + 1)
