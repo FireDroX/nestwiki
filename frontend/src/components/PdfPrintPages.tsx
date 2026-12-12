@@ -59,14 +59,10 @@ export function PdfPrintPages({ url, filename }: PdfPrintPagesProps) {
         <FileText className="size-4" />
         {filename}
       </span>
-      {!pending && (
-        <>
-          <span>{t('printView.pdfUnavailable')}</span>
-          <a href={url} className="break-all underline">
-            {url}
-          </a>
-        </>
-      )}
+      {!pending && <span>{t('printView.pdfUnavailable')}</span>}
+      <a href={url} className="break-all underline">
+        {url}
+      </a>
     </span>
   )
 }
