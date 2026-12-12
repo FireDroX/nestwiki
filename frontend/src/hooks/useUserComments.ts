@@ -74,9 +74,11 @@ export function useUserComments(userId: string, enabled: boolean): UseUserCommen
       const count = await purgeUserComments(userId, selectedIds)
       setReloading(true)
       await load(1)
-      return count
-    } finally {
       setPending(false)
+      return count
+    } catch (error) {
+      setPending(false)
+      throw error
     }
   }
 
@@ -86,9 +88,11 @@ export function useUserComments(userId: string, enabled: boolean): UseUserCommen
       const count = await purgeUserComments(userId)
       setReloading(true)
       await load(1)
-      return count
-    } finally {
       setPending(false)
+      return count
+    } catch (error) {
+      setPending(false)
+      throw error
     }
   }
 

@@ -78,9 +78,8 @@ export function PageAccessPanel({ pageId, availableActions, defaultOpen = false 
       setRules((current) => current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('pageAccessPanel.updateFailed')))
-    } finally {
-      setPendingRuleId(null)
     }
+    setPendingRuleId(null)
   }
 
   async function handleDelete(rule: PageAccessRule) {
@@ -91,9 +90,8 @@ export function PageAccessPanel({ pageId, availableActions, defaultOpen = false 
       toast.success(t('pageAccessPanel.ruleDeleted'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('pageAccessPanel.deleteFailed')))
-    } finally {
-      setPendingRuleId(null)
     }
+    setPendingRuleId(null)
   }
 
   const pageNode = findPathToNode(tree, (node) => node.id === pageId)?.at(-1) ?? null

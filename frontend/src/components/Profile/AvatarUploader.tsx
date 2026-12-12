@@ -35,6 +35,14 @@ export function AvatarUploader({ user, onUpdate }: AvatarUploaderProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
+  function clearPreview() {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl)
+    }
+    setPendingFile(null)
+    setPreviewUrl(null)
+  }
+
   function handleFileSelected(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -56,14 +64,6 @@ export function AvatarUploader({ user, onUpdate }: AvatarUploaderProps) {
     setPreviewUrl(URL.createObjectURL(file))
   }
 
-  function clearPreview() {
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl)
-    }
-    setPendingFile(null)
-    setPreviewUrl(null)
-  }
-
   async function handleConfirmUpload() {
     if (!pendingFile) {
       return
@@ -76,9 +76,8 @@ export function AvatarUploader({ user, onUpdate }: AvatarUploaderProps) {
       toast.success(t('profile.avatarUploadSuccess'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('profile.avatarUploadFailed')))
-    } finally {
-      setPending(false)
     }
+    setPending(false)
   }
 
   async function handleRemove() {
@@ -89,9 +88,8 @@ export function AvatarUploader({ user, onUpdate }: AvatarUploaderProps) {
       toast.success(t('profile.avatarRemoveSuccess'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('profile.avatarRemoveFailed')))
-    } finally {
-      setPending(false)
     }
+    setPending(false)
   }
 
   const displayedAvatarUrl = previewUrl ?? (user.hasAvatar ? avatarRawUrl(user.id) : undefined)

@@ -95,9 +95,8 @@ export function PageTagsPanel({ pageId, canManageTags, canCreateTags, canDeleteT
       toast.success(t('tags.attached'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('tags.attachFailed')))
-    } finally {
-      setPendingTagId(null)
     }
+    setPendingTagId(null)
   }
 
   async function handleDetach(tagId: string) {
@@ -108,9 +107,8 @@ export function PageTagsPanel({ pageId, canManageTags, canCreateTags, canDeleteT
       toast.success(t('tags.detached'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('tags.detachFailed')))
-    } finally {
-      setPendingTagId(null)
     }
+    setPendingTagId(null)
   }
 
   async function handleDelete(tag: TagSummary) {
@@ -125,9 +123,8 @@ export function PageTagsPanel({ pageId, canManageTags, canCreateTags, canDeleteT
       toast.success(t('tags.deleted'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('tags.deleteFailed')))
-    } finally {
-      setPendingTagId(null)
     }
+    setPendingTagId(null)
   }
 
   function resetCreateForm() {
@@ -152,9 +149,8 @@ export function PageTagsPanel({ pageId, canManageTags, canCreateTags, canDeleteT
       toast.success(t('tags.created'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('tags.createFailed')))
-    } finally {
-      setCreating(false)
     }
+    setCreating(false)
   }
 
   return (

@@ -56,9 +56,11 @@ export function AdminGroupDetail() {
       await setGroupMembers(id, userIds)
       const detail = await getGroupDetail(id)
       setGroup(detail)
-    } finally {
+    } catch (error) {
       setMembersPending(false)
+      throw error
     }
+    setMembersPending(false)
   }
 
   async function handlePermissionsSave(permissions: GlobalPermission[]) {

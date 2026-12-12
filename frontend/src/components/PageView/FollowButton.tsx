@@ -21,9 +21,11 @@ export function FollowButton({ pageId, initialFollowed }: FollowButtonProps) {
     try {
       await (next ? followPage(pageId) : unfollowPage(pageId))
       setIsFollowed(next)
-    } finally {
+    } catch (error) {
       setPending(false)
+      throw error
     }
+    setPending(false)
   }
 
   return (

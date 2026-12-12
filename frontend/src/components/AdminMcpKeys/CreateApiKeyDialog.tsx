@@ -57,9 +57,8 @@ export function CreateApiKeyDialog({ onCreated }: CreateApiKeyDialogProps) {
       toast.success(t('admin.mcpKeys.created'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('admin.mcpKeys.createFailed')))
-    } finally {
-      setPending(false)
     }
+    setPending(false)
   }
 
   const canSubmit = name.trim().length > 0 && scopes.size > 0 && !pending

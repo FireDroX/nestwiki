@@ -97,9 +97,8 @@ export function AdminUsers() {
       reload()
     } catch (error) {
       toast.error(extractErrorMessage(error, t('admin.users.userDeleteFailed')))
-    } finally {
-      setPendingUserId(null)
     }
+    setPendingUserId(null)
   }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT))

@@ -50,9 +50,8 @@ export function AdminOAuthClients() {
       toast.success(t('admin.oauthClients.revoked'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('admin.oauthClients.revokeFailed')))
-    } finally {
-      setPendingTokenId(null)
     }
+    setPendingTokenId(null)
   }
 
   return (

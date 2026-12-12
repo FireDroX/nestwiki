@@ -60,9 +60,8 @@ export function CreateGroupDialog({ onCreated, trigger, description: description
       toast.success(t('admin.groups.created'))
     } catch (error) {
       toast.error(extractErrorMessage(error, t('admin.groups.createFailed')))
-    } finally {
-      setCreating(false)
     }
+    setCreating(false)
   }
 
   return (

@@ -35,9 +35,8 @@ export function RestoreVersionButton({ pageId, versionId, onRestored }: RestoreV
       onRestored()
     } catch (error) {
       toast.error(extractErrorMessage(error, t('pageHistory.restoreFailed')))
-    } finally {
-      setIsRestoring(false)
     }
+    setIsRestoring(false)
   }
 
   return (
