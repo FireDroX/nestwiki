@@ -45,7 +45,7 @@ flowchart LR
   B -- non --> A
 \`\`\`
 
-Les diagrammes ne peuvent pas contenir de liens ni de JavaScript (mode strict). Une syntaxe invalide affiche l'erreur à la place du diagramme : vérifier la syntaxe.
+Un nœud devient un lien avec \`click <nœud> href "<url>"\` (ex. \`click A href "/pages/documentation/installation"\`) : URL \`http\`, \`https\`, \`mailto\` ou chemin relatif, chemin complet depuis la racine pour une page du wiki. Le lien s'ouvre dans le même onglet ; ajouter \`_blank\` après l'URL (\`click A href "https://…" _blank\`) pour un nouvel onglet. Le JavaScript reste interdit (mode strict) : une URL \`javascript:\`, \`data:\`, \`vbscript:\` ou \`file:\` ne produit aucun lien, et \`click <nœud> call …\` est ignoré. Une syntaxe invalide affiche l'erreur à la place du diagramme : vérifier la syntaxe.
 
 ## HTML et CSS
 - Le HTML brut est accepté, y compris des balises personnalisées et \`<details><summary>…</summary>…</details>\` pour une section repliable. Laisser une ligne vide entre une balise HTML et du Markdown pour que ce dernier soit interprété.
