@@ -1,6 +1,6 @@
 {
   "name": "backend",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "NestWiki API: NestJS + TypeORM (MariaDB) backend with object storage, real-time updates and an MCP server.",
   "keywords": [
     "wiki",
@@ -92,7 +92,7 @@
     "@types/passport-jwt": "^4.0.2",
     "@types/supertest": "^7.2.1",
     "@types/yauzl": "^3.4.0",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
@@ -105,6 +105,6 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
     "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   }
 }
