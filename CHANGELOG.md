@@ -2,6 +2,10 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.8.0 — 2026-12-20
+
+- Dépendances : `vitest` 5, `@testing-library/jest-dom` 8 et `jsdom` 31 pour les tests de l'interface (aucun changement pour les utilisateurs).
+
 ## 1.7.7 — 2026-12-20
 
 - Sécurité : les images Docker passent à Node.js 26.15.1, qui corrige CVE-2026-143945 (un JSON malformé envoyé à l'API pouvait faire planter le backend, voire exécuter du code).
