@@ -2,6 +2,11 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.7.7 — 2026-12-20
+
+- Sécurité : les images Docker passent à Node.js 26.15.1, qui corrige CVE-2026-143945 (un JSON malformé envoyé à l'API pouvait faire planter le backend, voire exécuter du code).
+- Dépendances : NestJS 12.7.3, `mysql2` 3.27.0, `typeorm` 1.1.4, `helmet` 8.3.1 et `@modelcontextprotocol/sdk` 1.32.3 côté backend ; `axios` 1.22.0, `react-router` 8.5.5, `radix-ui` 1.9.1, `react-hook-form` 7.94.0, `lucide-react` 1.94.0 et `shiki` 4.6.1 côté interface ; `vite` 8.4.4, `eslint` 10.17.0, `oxlint` 1.98.0 et `prettier` 3.10.3 (outils de développement).
+
 ## 1.7.6 — 2026-12-12
 
 - Corrigé : à l'impression, les PDF intégrés sont rendus deux par deux, ce qui accélère l'export des pages qui en contiennent plusieurs. Fermer l'impression interrompt les rendus en cours, et une impression suivante n'attend plus un PDF bloqué.
