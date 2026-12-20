@@ -2,6 +2,10 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.8.2 — 2026-12-20
+
+- Dépendances : `@hookform/resolvers` passe en version 7 côté interface. Aucun changement visible : les formulaires affichent les mêmes messages de validation.
+
 ## 1.8.1 — 2026-12-20
 
 - Dépendances : `vitest` et `@vitest/coverage-v8` 5.1.2 côté backend (outils de test, aucun changement pour les utilisateurs).
