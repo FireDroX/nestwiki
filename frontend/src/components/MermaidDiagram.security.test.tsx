@@ -33,6 +33,50 @@ describe('Mermaid diagrams security with the real renderer', () => {
     expect(globals.__clickExecuted).toBeUndefined()
   })
 
+  it('turns a click href directive with a safe URL into an active link', async () => {
+    const code = [
+      'flowchart LR',
+      '  A[Site] --> B[Page] --> C[Mail] --> D[New tab]',
+      '  click A href "https://example.com/docs"',
+      '  click B href "/pages/documentation"',
+      '  click C href "mailto:team@example.com"',
+      '  click D href "https://example.org/" _blank',
+    ].join('\n')
+    const { container } = render(<MarkdownRenderer content={diagram(code)} mode="full" />)
+    await waitFor(() => expect(container.querySelector('[data-slot="mermaid-diagram"] svg')).not.toBeNull(), {
+      timeout: 10000,
+    })
+    const anchors = Array.from(container.querySelectorAll('[data-slot="mermaid-diagram"] svg a'))
+    const links = anchors.map((anchor) => ({
+      href: anchor.getAttribute('href') ?? anchor.getAttribute('xlink:href'),
+      target: anchor.getAttribute('target'),
+      text: anchor.textContent,
+    }))
+    expect(links).toEqual([
+      { href: 'https://example.com/docs', target: null, text: 'Site' },
+      { href: '/pages/documentation', target: null, text: 'Page' },
+      { href: 'mailto:team@example.com', target: null, text: 'Mail' },
+      { href: 'https://example.org/', target: '_blank', text: 'New tab' },
+    ])
+  })
+
+  it('does not turn a data:, vbscript: or file: URL into a link', async () => {
+    const code = [
+      'flowchart LR',
+      '  A[Data] --> B[Vbscript] --> C[File]',
+      '  click A href "data:text/html,<b>x</b>"',
+      '  click B href "vbscript:msgbox(1)"',
+      '  click C href "file:///etc/passwd"',
+    ].join('\n')
+    const { container } = render(<MarkdownRenderer content={diagram(code)} mode="full" />)
+    await waitFor(() => expect(container.querySelector('[data-slot="mermaid-diagram"] svg')).not.toBeNull(), {
+      timeout: 10000,
+    })
+    const rendered = container.querySelector('[data-slot="mermaid-diagram"]') as HTMLElement
+    expect(rendered.querySelectorAll('a')).toHaveLength(0)
+    expect(rendered.innerHTML).not.toMatch(/data:text|vbscript:|file:/i)
+  })
+
   it('does not render a script tag or an event handler written in a label', async () => {
     const code = 'flowchart TD\n  X["<script>window.__scriptExecuted=1</script><img src=x onerror=window.__scriptExecuted=1>"] --> Y'
     const { container } = render(<MarkdownRenderer content={diagram(code)} mode="full" />)

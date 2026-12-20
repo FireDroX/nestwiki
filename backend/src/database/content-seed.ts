@@ -1075,6 +1075,8 @@ $$
 
 Un bloc de code dont le langage est \`mermaid\` est dessiné comme un diagramme : organigramme, séquence, classes, états, entité-relation, Gantt… Voir la [documentation Mermaid](https://mermaid.js.org/intro/) pour la syntaxe de chaque type. Le diagramme suit le thème clair ou sombre, et une syntaxe invalide affiche l'erreur avec le code source. Dans un commentaire, le bloc reste un simple bloc de code.
 
+Pour rendre un nœud cliquable, ajouter \`click A href "https://exemple.fr"\` (ou un chemin comme \`/pages/documentation\` vers une page du wiki, ou une adresse \`mailto:\`) : le lien s'ouvre dans le même onglet, ou dans un nouvel onglet avec \`_blank\` après l'adresse. Les liens \`javascript:\` et les actions \`click … call\` sont ignorés : un diagramme ne peut pas exécuter de code.
+
 <div class="markup-example">
 <div>
 <div class="markup-label">Markdown</div>
