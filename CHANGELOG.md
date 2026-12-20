@@ -2,6 +2,10 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.8.6 — 2026-12-20
+
+- Dépendances : `mermaid` 13.0.0, la bibliothèque qui dessine les diagrammes des pages. Les types de diagrammes disponibles restent les mêmes, en thème clair comme en thème sombre, et le mode strict continue d'interdire les liens `javascript:` et le HTML actif dans les diagrammes. Le dessin par défaut a légèrement changé : couleurs, bordures et espacements des diagrammes peuvent différer un peu de la version précédente.
+
 ## 1.8.4 — 2026-12-20
 
 - Dépendances : `oxc-transform-react` 0.163.0, le transformateur qui compile l'interface avec le React Compiler (outil de développement, aucun changement visible).
