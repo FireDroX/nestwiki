@@ -2,6 +2,10 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.8.5 — 2026-12-20
+
+- Dépendances : `i18next` 27 et `react-i18next` 18 côté interface. Aucun changement pour vous : l'interface reste en français par défaut, la bascule vers l'anglais et le choix de langue fonctionnent comme avant.
+
 ## 1.8.4 — 2026-12-20
 
 - Dépendances : `oxc-transform-react` 0.163.0, le transformateur qui compile l'interface avec le React Compiler (outil de développement, aucun changement visible).
