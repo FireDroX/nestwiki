@@ -2,6 +2,38 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.8.7 — 2026-12-20
+
+- Documentation : la page « Marquages disponibles » et le guide de formatage lu par les assistants IA expliquent désormais comment rendre un nœud de diagramme Mermaid cliquable avec `click <nœud> href "<adresse>"` (adresse web, page du wiki ou `mailto:`, dans le même onglet ou dans un nouvel onglet avec `_blank`). Le guide des IA affirmait à tort que les diagrammes ne pouvaient pas contenir de liens ; les liens `javascript:` et les actions `click … call` restent ignorés.
+
+## 1.8.6 — 2026-12-20
+
+- Dépendances : `mermaid` 13.0.0, la bibliothèque qui dessine les diagrammes des pages. Les types de diagrammes disponibles restent les mêmes, en thème clair comme en thème sombre, et le mode strict continue d'interdire les liens `javascript:` et le HTML actif dans les diagrammes. Le dessin par défaut a légèrement changé : couleurs, bordures et espacements des diagrammes peuvent différer un peu de la version précédente.
+
+## 1.8.5 — 2026-12-20
+
+- Dépendances : `i18next` 27 et `react-i18next` 18 côté interface. Aucun changement pour vous : l'interface reste en français par défaut, la bascule vers l'anglais et le choix de langue fonctionnent comme avant.
+
+## 1.8.4 — 2026-12-20
+
+- Dépendances : `oxc-transform-react` 0.163.0, le transformateur qui compile l'interface avec le React Compiler (outil de développement, aucun changement visible).
+
+## 1.8.3 — 2026-12-20
+
+- Dépendances : `helmet` 9.0.0 et `dotenv` 18.0.10 côté backend. Aucun changement pour vous : les en-têtes de sécurité HTTP des réponses de l'API restent identiques et la configuration du backend est chargée comme avant depuis `backend/.env`.
+
+## 1.8.2 — 2026-12-20
+
+- Dépendances : `@hookform/resolvers` passe en version 7 côté interface. Aucun changement visible : les formulaires affichent les mêmes messages de validation.
+
+## 1.8.1 — 2026-12-20
+
+- Dépendances : `vitest` et `@vitest/coverage-v8` 5.1.2 côté backend (outils de test, aucun changement pour les utilisateurs).
+
+## 1.8.0 — 2026-12-20
+
+- Dépendances : `vitest` 5, `@testing-library/jest-dom` 8 et `jsdom` 31 pour les tests de l'interface (aucun changement pour les utilisateurs).
+
 ## 1.7.7 — 2026-12-20
 
 - Sécurité : les images Docker passent à Node.js 26.15.1, qui corrige CVE-2026-143945 (un JSON malformé envoyé à l'API pouvait faire planter le backend, voire exécuter du code).
