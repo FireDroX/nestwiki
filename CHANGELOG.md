@@ -2,6 +2,13 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.8.8 — 2026-12-25
+
+- Sécurité : le code, les dépendances et les images Docker de NestWiki sont désormais analysés automatiquement à chaque changement et chaque semaine. Rien à faire lors de la mise à jour.
+- Sécurité : les images Docker ne contiennent plus de vulnérabilité connue à ce jour. Les paquets Alpine sont mis à jour à chaque construction, `npm`, inutile à l'exécution, est retiré de l'image du backend, et le nginx du frontend ne tourne plus en root. Les ports ne changent pas ; Docker 20.10 ou plus récent est nécessaire.
+- Sécurité : une adresse e-mail anormalement longue, envoyée au formulaire de connexion ou d'inscription, ne peut plus bloquer le serveur. Les adresses acceptées restent les mêmes.
+- Docker : les deux images déclarent un contrôle de santé, visible dans `docker ps`.
+
 ## 1.8.7 — 2026-12-20
 
 - Documentation : la page « Marquages disponibles » et le guide de formatage lu par les assistants IA expliquent désormais comment rendre un nœud de diagramme Mermaid cliquable avec `click <nœud> href "<adresse>"` (adresse web, page du wiki ou `mailto:`, dans le même onglet ou dans un nouvel onglet avec `_blank`). Le guide des IA affirmait à tort que les diagrammes ne pouvaient pas contenir de liens ; les liens `javascript:` et les actions `click … call` restent ignorés.
