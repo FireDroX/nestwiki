@@ -2,6 +2,10 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.8.9 — 2026-12-25
+
+- Sécurité : un assistant IA connecté avec des droits réduits, par exemple en lecture seule, ne peut plus réutiliser une session MCP ouverte avec des droits plus larges par la même application et le même utilisateur. Rien à faire de votre côté : au besoin, l'assistant ouvre une nouvelle session.
+
 ## 1.8.8 — 2026-12-25
 
 - Sécurité : le code, les dépendances et les images Docker de NestWiki sont désormais analysés automatiquement à chaque changement et chaque semaine. Rien à faire lors de la mise à jour.
