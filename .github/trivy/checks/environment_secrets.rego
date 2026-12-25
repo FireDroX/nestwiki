@@ -18,9 +18,7 @@ deny contains msg if {
 	some name, service in compose.services
 	some variable in variables(service.environment)
 	[key, value] := variable
-	sensitive(upper(key))
-	not endswith(upper(key), "_FILE")
-	compose.resolve(value) != ""
+	literal_secret(upper(key), compose.resolve(value))
 	msg := sprintf("Service '%s' sets %s to a literal value in environment", [name, label(key)])
 }
 
@@ -39,9 +37,23 @@ variables(environment) := {[parts[0], value] |
 	is_array(environment)
 }
 
+literal_secret(key, value) if {
+	value != ""
+	sensitive(key)
+	not harmless(key)
+}
+
+literal_secret(_, value) if regex.match(`://[^/@:]*:[^/@]+@`, value)
+
 sensitive(key) if {
 	some word in ["PASSWORD", "SECRET", "TOKEN"]
 	contains(key, word)
 }
 
-sensitive(key) if endswith(key, "KEY")
+sensitive(key) if regex.match(`(KEY|(^|_)(PASS|PWD))$`, key)
+
+harmless(key) if regex.match(`_(FILE|TTL|EXPIRY|EXPIRES_IN|LENGTH)$`, key)
+
+harmless(key) if regex.match(`(^|_)(PUBLIC|SITE)_KEY$`, key)
+
+harmless(key) if regex.match(`_(RANDOM_ROOT|ALLOW_EMPTY(_ROOT)?)_PASSWORD$`, key)
