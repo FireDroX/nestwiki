@@ -127,7 +127,8 @@ export class McpController {
     if (
       !session ||
       session.auth.apiKeyId !== auth.apiKeyId ||
-      session.auth.createdById !== auth.createdById
+      session.auth.createdById !== auth.createdById ||
+      !session.auth.scopes.every((scope) => auth.scopes.includes(scope))
     ) {
       return undefined;
     }

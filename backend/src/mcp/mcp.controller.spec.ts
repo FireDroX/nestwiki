@@ -11,19 +11,29 @@ import { McpOAuthGuard } from './guards/mcp-oauth.guard.js';
 import { McpAuditInterceptor } from './interceptors/mcp-audit.interceptor.js';
 import { McpController } from './mcp.controller.js';
 import { McpToolsRegistry } from './registry/mcp-tools.registry.js';
+import type { McpAuthContext } from './services/api-keys.service.js';
 import { McpServerService } from './services/mcp-server.service.js';
 
-const CREDENTIALS: Record<string, { apiKeyId: string; createdById: string }> = {
-  k1: { apiKeyId: 'key-1', createdById: 'admin-1' },
-  k2: { apiKeyId: 'key-2', createdById: 'admin-2' },
-  k1b: { apiKeyId: 'key-1', createdById: 'admin-1' },
+const READ = ['pages:read'];
+const READ_WRITE = ['pages:read', 'pages:write'];
+
+const CREDENTIALS: Record<string, McpAuthContext> = {
+  k1: { apiKeyId: 'key-1', createdById: 'admin-1', scopes: READ },
+  k2: { apiKeyId: 'key-2', createdById: 'admin-2', scopes: READ },
+  k1b: { apiKeyId: 'key-1', createdById: 'admin-1', scopes: READ },
+  k1Write: { apiKeyId: 'key-1', createdById: 'admin-1', scopes: READ_WRITE },
+  k1WriteRenewed: {
+    apiKeyId: 'key-1',
+    createdById: 'admin-1',
+    scopes: [...READ_WRITE].reverse(),
+  },
 };
 
 class FakeKeyGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<McpAuthenticatedRequest>();
     const key = String(req.headers.authorization ?? '').replace('Bearer ', '');
-    req.mcpAuth = { ...CREDENTIALS[key], scopes: ['pages:read'] };
+    req.mcpAuth = CREDENTIALS[key];
     return true;
   }
 }
@@ -121,5 +131,49 @@ describe('McpController sessions', () => {
     const res = await listTools('k1b', sessionId);
 
     expect(res.status).toBe(200);
+  });
+
+  it('refuses a session opened with more scopes than the presented token', async () => {
+    const sessionId = await initialize('k1Write');
+
+    const res = await listTools('k1', sessionId);
+
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body)).toContain('Session not found');
+  });
+
+  it.each(['get', 'delete'] as const)(
+    'refuses %s on a session opened with more scopes and keeps it open',
+    async (method) => {
+      const sessionId = await initialize('k1Write');
+
+      const res = await request(
+        app.getHttpServer() as Parameters<typeof request>[0],
+      )
+        [method]('/mcp')
+        .set('accept', 'text/event-stream')
+        .set('authorization', 'Bearer k1')
+        .set('mcp-session-id', sessionId)
+        .timeout(2000);
+
+      expect(res.status).toBe(400);
+      expect((await listTools('k1Write', sessionId)).status).toBe(200);
+    },
+  );
+
+  it('keeps serving a renewed token that has the same scopes', async () => {
+    const sessionId = await initialize('k1Write');
+
+    const res = await listTools('k1WriteRenewed', sessionId);
+
+    expect(res.status).toBe(200);
+  });
+
+  it('opens a separate session for a token with fewer scopes', async () => {
+    const writeSessionId = await initialize('k1Write');
+    const readSessionId = await initialize('k1');
+
+    expect(readSessionId).not.toBe(writeSessionId);
+    expect((await listTools('k1', readSessionId)).status).toBe(200);
   });
 });
