@@ -5,6 +5,8 @@ All notable changes to NestWiki are documented here, newest first, one `## <vers
 ## 1.8.8 — 2026-12-25
 
 - Sécurité : le code, les dépendances et les images Docker de NestWiki sont désormais analysés automatiquement à chaque changement et chaque semaine. Rien à faire lors de la mise à jour.
+- Sécurité : les images Docker ne contiennent plus de vulnérabilité connue à ce jour. Les paquets Alpine sont mis à jour à chaque construction, `npm`, inutile à l'exécution, est retiré de l'image du backend, et le nginx du frontend ne tourne plus en root. Les ports ne changent pas ; Docker 20.10 ou plus récent est nécessaire.
+- Docker : les deux images déclarent un contrôle de santé, visible dans `docker ps`.
 
 ## 1.8.7 — 2026-12-20
 

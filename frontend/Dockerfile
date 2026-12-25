@@ -39,4 +39,15 @@ ENV NGINX_ENVSUBST_FILTER=^CSP_ \
     CSP_FRAME_ANCESTORS="'self'"
 COPY frontend/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/frontend/dist /usr/share/nginx/html
+# Same as backend/Dockerfile: a new value on every CI build keeps the
+# Alpine security updates out of the build cache.
+ARG PACKAGES_REFRESH=
+# nginx runs as its own user: it only needs to write its rendered config,
+# its cache and its pid file. Docker (20.10+) lets it bind port 80.
+RUN apk upgrade --no-cache \
+    && sed -i -e '/^user /d' -e 's,^pid .*,pid /tmp/nginx.pid;,' /etc/nginx/nginx.conf \
+    && chown -R nginx:nginx /etc/nginx/conf.d /var/cache/nginx
+USER nginx
 EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
+    CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1

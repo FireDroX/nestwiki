@@ -48,7 +48,17 @@ COPY --from=build /app/backend/dist ./backend/dist
 COPY backend/package.json ./backend/package.json
 COPY CHANGELOG.md ./CHANGELOG.md
 
+# npm is not used at runtime and brings its own vulnerable dependencies.
+# PACKAGES_REFRESH changes on every CI build, so that the Alpine security
+# updates are never served from the build cache. Kept after the COPY
+# layers, which stay cached.
+ARG PACKAGES_REFRESH=
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 WORKDIR /app/backend
 USER node
 EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s \
+    CMD wget -q -O /dev/null "http://127.0.0.1:${PORT:-3000}/api/health" || exit 1
 ENTRYPOINT ["./entrypoint.sh"]
