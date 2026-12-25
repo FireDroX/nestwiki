@@ -19,6 +19,7 @@ deny contains msg if {
 	some variable in variables(service.environment)
 	[key, value] := variable
 	sensitive(upper(key))
+	not endswith(upper(key), "_FILE")
 	compose.resolve(value) != ""
 	msg := sprintf("Service '%s' sets %s to a literal value in environment", [name, key])
 }

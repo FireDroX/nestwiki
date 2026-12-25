@@ -89,3 +89,31 @@ test_null_and_valueless_entries_pass if {
 	count(environment_secrets.deny) == 0 with input as service({"DB_PASSWORD": null})
 	count(environment_secrets.deny) == 0 with input as service(["DB_PASSWORD"])
 }
+
+file_keys := ["MARIADB_ROOT_PASSWORD_FILE", "jwt_secret_file", "Npm_Token_File", "API_KEY_FILE"]
+
+test_file_keys_pass_in_maps if {
+	every key in file_keys {
+		count(environment_secrets.deny) == 0 with input as service({key: "/run/secrets/value"})
+	}
+}
+
+test_file_keys_pass_in_lists if {
+	every key in file_keys {
+		count(environment_secrets.deny) == 0 with input as service([concat("=", [key, "/run/secrets/value"])])
+	}
+}
+
+test_literal_secret_next_to_its_file_key_is_reported if {
+	expected := {"Service 'web' sets MARIADB_ROOT_PASSWORD to a literal value in environment"}
+
+	environment_secrets.deny == expected with input as service({
+		"MARIADB_ROOT_PASSWORD": "hunter2",
+		"MARIADB_ROOT_PASSWORD_FILE": "/run/secrets/root",
+	})
+
+	environment_secrets.deny == expected with input as service([
+		"MARIADB_ROOT_PASSWORD=hunter2",
+		"MARIADB_ROOT_PASSWORD_FILE=/run/secrets/root",
+	])
+}
