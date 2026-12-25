@@ -60,6 +60,8 @@ Branches : les PR de tickets visent **`dev`** (branche d'intégration), jamais `
 
 CI (`ci.yml`) : un push sur `dev` pousse les images `ghcr.io/firedrox/nestwiki-{backend,frontend}` taguées `dev`, `X.Y.Z-dev` et `sha-<commit>` et publie `vX.Y.Z` en **pré-release** GitHub, sans déployer. Un push sur `main` tague `X.Y.Z`, `X.Y`, `latest`, promeut en releases les pré-releases arrivées avec le merge, publie `vX.Y.Z` si absente, puis `deploy.yml` déploie (uniquement sur `FireDroX/nestwiki`).
 
+Analyses de sécurité : `security.yml` lance CodeQL (`javascript-typescript`, `actions`) et Trivy (dépendances et secrets du dépôt, erreurs de configuration des Dockerfiles) sur chaque PR et push vers `main`/`dev`, et chaque semaine, où les images `latest` publiées sont aussi réanalysées ; le job `image-scan` de `ci.yml` analyse les deux images construites. Elles sont purement informatives (_Security → Code scanning_) : elles ne bloquent jamais la CI, une release ni le déploiement. Une alerte Trivy à ignorer se déclare dans `.trivyignore`, avec sa raison en commentaire et une date `exp:`. `TRIVY_VERSION` est déclarée dans les deux workflows et Dependabot ne la suit pas : la monter à la main dans les deux.
+
 ## Architecture backend (`backend/src`)
 
 NestJS, un module par domaine directement sous `src/` — **pas** de dossier `modules/` : `activity`, `admin`, `auth`, `comments`, `health`, `imports`, `mcp`, `media`, `meta`, `pages`, `permissions`, `realtime`, `search`, `security`, `stats`, `storage`, `tags`, `users`, `versions`, `webhooks`, plus `common/` (filtres, DTOs, exceptions, guards, décorateurs, stratégies JWT, constantes globales), `config/` (TypeORM, validation de l'environnement) et `database/` (migrations, seeds).

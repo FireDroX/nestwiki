@@ -1,0 +1,5 @@
+# Trivy findings deliberately ignored, one id per line with an expiry date.
+# Put the reason in a comment line above each id. Example:
+#
+# Not reachable: the affected function is never called.
+# CVE-2026-00000 exp:2027-03-31

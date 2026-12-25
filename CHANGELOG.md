@@ -2,6 +2,10 @@
 
 All notable changes to NestWiki are documented here, newest first, one `## <version> — <date>` section per release. This file is the single source for the in-app "Notes de version" page, which groups releases by minor version (`1.0`, `0.31`…). Entries up to 0.31.10 were written in French, the project's original language.
 
+## 1.8.8 — 2026-12-25
+
+- Sécurité : le code, les dépendances et les images Docker de NestWiki sont désormais analysés automatiquement à chaque changement et chaque semaine. Rien à faire lors de la mise à jour.
+
 ## 1.8.7 — 2026-12-20
 
 - Documentation : la page « Marquages disponibles » et le guide de formatage lu par les assistants IA expliquent désormais comment rendre un nœud de diagramme Mermaid cliquable avec `click <nœud> href "<adresse>"` (adresse web, page du wiki ou `mailto:`, dans le même onglet ou dans un nouvel onglet avec `_blank`). Le guide des IA affirmait à tort que les diagrammes ne pouvaient pas contenir de liens ; les liens `javascript:` et les actions `click … call` restent ignorés.

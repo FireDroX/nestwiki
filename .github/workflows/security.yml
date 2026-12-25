@@ -1,0 +1,142 @@
+name: Security
+
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+  schedule:
+    - cron: '17 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  REGISTRY: ghcr.io
+  TRIVY_VERSION: v0.77.0
+
+jobs:
+  codeql:
+    name: codeql (${{ matrix.language }})
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        id: init
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Analyze and upload the results to code scanning
+        if: steps.init.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 20
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+
+  repository:
+    name: trivy (repository)
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Scan the repository with Trivy
+        id: scan
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_INCLUDE_DEV_DEPS: 'true'
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          format: sarif
+          output: trivy.sarif
+          cache: 'false'
+          cache-dir: ${{ runner.temp }}/trivy
+
+      - name: Upload the results to code scanning
+        if: steps.scan.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-repository
+
+  published-images:
+    name: trivy (published ${{ matrix.image }} image)
+    if: github.event_name == 'schedule'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [backend, frontend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Resolve the published image
+        id: image
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: echo "ref=${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}/nestwiki-${IMAGE}:latest" >> "$GITHUB_OUTPUT"
+
+      - name: Scan the image with Trivy
+        id: scan
+        if: steps.image.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 10
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: image
+          image-ref: ${{ steps.image.outputs.ref }}
+          scanners: vuln,secret
+          format: sarif
+          output: trivy.sarif
+          cache: 'false'
+          cache-dir: ${{ runner.temp }}/trivy
+
+      - name: Upload the results to code scanning
+        if: steps.scan.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-image-${{ matrix.image }}
