@@ -431,7 +431,7 @@ Voir aussi `/pages/*path` et `/pages/tree`, qui exposent respectivement `permiss
 
 | Méthode   | Route                   | Auth                 | Description                                         |
 | --------- | ----------------------- | -------------------- | --------------------------------------------------- |
-| POST /GET | /mcp                    | clé API MCP ou jeton OAuth (scopes) | Transport MCP (JSON-RPC), expose les tools `wiki_*` avec leurs annotations (`readOnlyHint`, `destructiveHint`) ; une session `mcp-session-id` n'accepte que la clé (ou le client OAuth et l'utilisateur) qui l'a ouverte |
+| POST /GET | /mcp                    | clé API MCP ou jeton OAuth (scopes) | Transport MCP (JSON-RPC), expose les tools `wiki_*` avec leurs annotations (`readOnlyHint`, `destructiveHint`) ; une session `mcp-session-id` n'accepte que la clé (ou le client OAuth et l'utilisateur) qui l'a ouverte, avec un jeton qui possède au moins tous ses scopes |
 | POST      | /oauth/register         | non                  | Enregistrement dynamique d'un client OAuth : 10 `redirect_uris` au plus (2 048 caractères chacune, `https`, ou `http` vers `localhost`/`127.0.0.1`/`[::1]`), `client_name` ≤ 255 caractères ; 5 requêtes/min ; les clients jamais utilisés depuis 24 h sont purgés |
 | GET       | /oauth/authorize        | session              | Valide `client_id`, `redirect_uri` et `scope` (facultatif, tous les scopes MCP par défaut, `invalid_scope` si inconnu), puis redirige vers l'écran de consentement |
 | GET       | /oauth/authorize/client | session              | Pour l'écran de consentement : nom enregistré du client, hôte de redirection et scopes demandés |
