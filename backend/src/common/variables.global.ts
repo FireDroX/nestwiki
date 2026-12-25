@@ -1,4 +1,4 @@
-export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_REGEX = /^[^\s@]+@[^\s@][^\s@.]*\.[^\s@]+$/;
 export const MIN_PASSWORD_LENGTH = 8;
 export const MIN_JWT_SECRET_LENGTH = 32;
 export const LATEST_RELEASE_URL =
