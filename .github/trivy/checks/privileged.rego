@@ -16,6 +16,6 @@ import data.lib.compose
 
 deny contains msg if {
 	some name, service in compose.services
-	lower(compose.resolve(service.privileged)) == "true"
+	lower(compose.resolve(service.privileged)) in {"true", "y", "yes", "on"}
 	msg := sprintf("Service '%s' runs privileged", [name])
 }

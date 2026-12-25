@@ -21,8 +21,12 @@ deny contains msg if {
 	sensitive(upper(key))
 	not endswith(upper(key), "_FILE")
 	compose.resolve(value) != ""
-	msg := sprintf("Service '%s' sets %s to a literal value in environment", [name, key])
+	msg := sprintf("Service '%s' sets %s to a literal value in environment", [name, label(key)])
 }
+
+label(key) := key if {
+	regex.match(`^[A-Za-z_][A-Za-z0-9_.-]*$`, key)
+} else := "a variable"
 
 variables(environment) := {[key, value] | some key, value in environment} if is_object(environment)
 

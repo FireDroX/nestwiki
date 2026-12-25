@@ -33,13 +33,22 @@ test_message_never_contains_the_value if {
 		{"API_TOKEN": "${API_TOKEN:-hunter2}"},
 		["API_TOKEN=hunter2"],
 		["API_TOKEN=${API_TOKEN:-hunter2}"],
+		["${API_TOKEN:-c2VjcmV0cGFzcw==}"],
 	] {
 		messages := environment_secrets.deny with input as service(environment)
 		count(messages) == 1
 		every message in messages {
 			not contains(message, "hunter2")
+			not contains(message, "c2VjcmV0")
 		}
 	}
+}
+
+test_keys_that_are_not_variable_names_are_not_printed if {
+	expected := {"Service 'web' sets a variable to a literal value in environment"}
+
+	environment_secrets.deny == expected with input as service(["${API_TOKEN:-c2VjcmV0cGFzcw==}"])
+	environment_secrets.deny == expected with input as service({"${API_TOKEN:-c2VjcmV0cGFzcw}": "hunter2"})
 }
 
 test_numbers_and_booleans_are_literals if {
