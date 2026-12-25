@@ -1,0 +1,91 @@
+package nestwiki.compose.environment_secrets_test
+
+import rego.v1
+
+import data.nestwiki.compose.environment_secrets
+
+service(environment) := {"services": {"web": {"environment": environment}}}
+
+literal_values := [
+	"hunter2",
+	"pa$$word",
+	"${SECRET_VALUE:-hunter2}",
+	"${SECRET_VALUE-hunter2}",
+	"${SECRET_VALUE:-${OTHER_VALUE:-hunter2}}",
+	"prefix-hunter2-${SUFFIX}",
+]
+
+test_literal_values_are_reported_in_maps if {
+	every value in literal_values {
+		environment_secrets.deny == {"Service 'web' sets DB_PASSWORD to a literal value in environment"} with input as service({"DB_PASSWORD": value})
+	}
+}
+
+test_literal_values_are_reported_in_lists if {
+	every value in literal_values {
+		environment_secrets.deny == {"Service 'web' sets DB_PASSWORD to a literal value in environment"} with input as service([concat("=", ["DB_PASSWORD", value])])
+	}
+}
+
+test_message_never_contains_the_value if {
+	every environment in [
+		{"API_TOKEN": "hunter2"},
+		{"API_TOKEN": "${API_TOKEN:-hunter2}"},
+		["API_TOKEN=hunter2"],
+		["API_TOKEN=${API_TOKEN:-hunter2}"],
+	] {
+		messages := environment_secrets.deny with input as service(environment)
+		count(messages) == 1
+		every message in messages {
+			not contains(message, "hunter2")
+		}
+	}
+}
+
+test_numbers_and_booleans_are_literals if {
+	count(environment_secrets.deny) == 2 with input as service({"PIN_PASSWORD": 1234, "APP_KEY": true})
+}
+
+test_sensitive_keys_are_reported_in_any_case if {
+	every key in ["PASSWORD", "MARIADB_ROOT_PASSWORD", "jwt_secret", "SECRET_KEY_BASE", "NPM_TOKEN", "AccessKey", "API_KEY"] {
+		count(environment_secrets.deny) == 1 with input as service({key: "hunter2"})
+	}
+}
+
+test_other_keys_pass if {
+	every key in ["DB_HOST", "KEY_ID", "CSP_FRAME_ANCESTORS", "MARIADB_DATABASE"] {
+		count(environment_secrets.deny) == 0 with input as service({key: "hunter2"})
+	}
+}
+
+references := [
+	"",
+	"${DB_PASSWORD}",
+	"$DB_PASSWORD",
+	"${DB_PASSWORD:?missing}",
+	"${DB_PASSWORD?missing}",
+	"${DB_PASSWORD:?set DB_PASSWORD in $ENV_FILE}",
+	"${DB_PASSWORD:-}",
+	"${DB_PASSWORD-}",
+	"${DB_PASSWORD:-${FALLBACK_PASSWORD}}",
+	"${DB_PASSWORD:-$FALLBACK_PASSWORD}",
+	"${DB_PASSWORD:+}",
+	"${USER_PART}${PASSWORD_PART}",
+]
+
+test_references_pass_in_maps if {
+	every value in references {
+		count(environment_secrets.deny) == 0 with input as service({"DB_PASSWORD": value})
+	}
+}
+
+test_references_pass_in_lists if {
+	every value in references {
+		count(environment_secrets.deny) == 0 with input as service([concat("=", ["DB_PASSWORD", value])])
+	}
+}
+
+test_null_and_valueless_entries_pass if {
+	count(environment_secrets.deny) == 0 with input as service({"DB_PASSWORD": null})
+	count(environment_secrets.deny) == 0 with input as service(["DB_PASSWORD"])
+}

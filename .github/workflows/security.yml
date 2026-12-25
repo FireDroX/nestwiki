@@ -72,6 +72,9 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:
           TRIVY_INCLUDE_DEV_DEPS: 'true'
+          TRIVY_MISCONFIG_SCANNERS: dockerfile,yaml
+          TRIVY_CONFIG_CHECK: .github/trivy/checks
+          TRIVY_CHECK_NAMESPACES: nestwiki
         with:
           version: ${{ env.TRIVY_VERSION }}
           scan-type: fs
